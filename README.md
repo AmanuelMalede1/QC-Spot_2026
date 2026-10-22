@@ -17,6 +17,14 @@
 - Reserve in seconds, with the price shown before you confirm
 - Rate your spot after the game
 
+  #### **For Hosts**
+- List a driveway or yard for specific game days Set your own price and number of spaces 
+- Double-booking protection: the last space can only be reserved once
+- Your street address stays hidden until a booking is confirmed
+
+
+
+
 
 
 
