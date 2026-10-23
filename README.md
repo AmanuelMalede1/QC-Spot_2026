@@ -71,11 +71,13 @@ Only future events are shown. Times are shown in Eastern Time.
 **Then** I should see only "Reds vs Cubs"
  
 1.3  
+
 **Given** no event title contains "Packers"  
 
 **When** I search for "Packers"  
 
 **Then** I should see "No events found" and a link to show all events
+
 1.4  
 
 **Given** an event started yesterday  
@@ -101,6 +103,7 @@ NWS forecasts cover about 7 days ahead. Forecasts are cached for 1 to 3 hours.
 #### Examples
 
 2.1  
+
 **Given** the NWS returns 54 F and a 10% chance of rain for Paycor Stadium at 1 PM Sunday  
 
 **When** I open the event page  
@@ -108,6 +111,7 @@ NWS forecasts cover about 7 days ahead. Forecasts are cached for 1 to 3 hours.
 **Then** I should see "54 F", "10% chance of rain", and an "Updated" time
  
 2.2  
+
 **Given** a forecast was cached 2 hours ago and the NWS returns an error  
 
 **When** I open the event page  
@@ -115,6 +119,7 @@ NWS forecasts cover about 7 days ahead. Forecasts are cached for 1 to 3 hours.
 **Then** I should see the cached forecast and the notice "Forecast may be out of date"
  
 2.3  
+
 **Given** no cached forecast exists and the NWS returns an error  
 
 **When** I open the event page  
@@ -122,6 +127,7 @@ NWS forecasts cover about 7 days ahead. Forecasts are cached for 1 to 3 hours.
 **Then** I should see "Forecast unavailable right now" and the rest of the page should still load
  
 2.4  
+
 **Given** the game is 12 days away  
 
 **When** I open the event page  
