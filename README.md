@@ -425,6 +425,12 @@ MySQL (Azure MySQL In App database), accessed with Entity Framework Core migrati
 - Integration Developer: Amanuel Malede
 - Database/Booking Developer: Amanuel Malede
 
+## Weekly Meeting
+
+[Monday] at [4 PM] on [Teams]
+
+[Meeting information](https://teams.microsoft.com/meet/2413809867518453?p=jGMLcvt64DqAPlbtY0)
+
 
 
 
