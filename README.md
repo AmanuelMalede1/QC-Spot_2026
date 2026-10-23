@@ -1,7 +1,5 @@
 # QC Spot
 
-###### Park close. Tailgate longer.
-
 ##### Design Document
 
 ###### Kofi Bampoh, Amanuel Malede, and Bradley Melena
