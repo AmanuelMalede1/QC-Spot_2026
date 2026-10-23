@@ -1,12 +1,13 @@
 # QC Spot
 
+---
 Design Document
 
 Kofi Bampoh, Amanuel Malede, and Bradley Melena
 
 # Introduction
-###### QC Spot connects Cincinnati homeowners who have spare driveway space with fans who
-###### want to park close to Bengals, Reds, and FC Cincinnati games.
+ QC Spot connects Cincinnati homeowners who have spare driveway space with fans who
+want to park close to Bengals, Reds, and FC Cincinnati games.
 
 #### **For Fans**
 - Browse upcoming home games and see how many spots are open
@@ -15,10 +16,12 @@ Kofi Bampoh, Amanuel Malede, and Bradley Melena
 - Reserve in seconds, with the price shown before you confirm
 - Rate your spot after the game
 
-  #### **For Hosts**
+ #### **For Hosts**
 - List a driveway or yard for specific game days Set your own price and number of spaces 
 - Double-booking protection: the last space can only be reserved once
 - Your street address stays hidden until a booking is confirmed
+
+Hosts can user their phone or pc to list a free driveway or yard, and fans can browse upcoming games and browse open spots 
 
 
 
