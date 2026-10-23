@@ -22,6 +22,20 @@ Use your Android or IOS device to find parking near the stadium, or earn money f
 ## Storyboard
 ![QC Spot Storyboard](https://github.com/AmanuelMalede1/QC-Spot_2026/blob/master/QC%20Spot/wwwroot/Images/storyboard.png?raw=true)
 
+1. **Index:** event search, event cards with open-space counts.
+   
+2. **Events/Details:** forecast panel, map, spots ranked by distance, Reserve buttons.
+   
+3. **Bookings/Create:** spaces, vehicle, price summary, confirm button, conflict message
+   
+4. **Listings/Create:** address, spaces, price, event checkboxes, photo upload with alt text
+   
+5. **Bookings/Index:** my bookings with status and a review button.
+    
+6. **Reviews/Create:** star rating and comment.
+
+## Functional Requirements 
+
 
 
 
