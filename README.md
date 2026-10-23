@@ -61,5 +61,23 @@ Only future events are shown. Times are shown in Eastern Time.
 **When** I open the event page  
 
 **Then** I should see "54 F", "10% chance of rain", and an "Updated" time
+
+1.2  
+
+**Given** a forecast was cached 2 hours ago and the NWS returns an error 
+
+**When** I open the event page  
+
+**Then** I should see the cached forecast and the notice "Forecast may be out of date"
+ 
+1.3  
+**Given** no cached forecast exists and the NWS returns an error  
+**When** I open the event page  
+**Then** I should see "Forecast unavailable right now" and the rest of the page should still load
+ 
+101.4  
+**Given** the game is 12 days away  
+**When** I open the event page  
+**Then** I should see "Forecast available 7 days before the game"
  
 
