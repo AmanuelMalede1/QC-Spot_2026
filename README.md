@@ -72,12 +72,17 @@ Only future events are shown. Times are shown in Eastern Time.
  
 1.3  
 **Given** no cached forecast exists and the NWS returns an error  
+
 **When** I open the event page  
+
 **Then** I should see "Forecast unavailable right now" and the rest of the page should still load
  
-101.4  
-**Given** the game is 12 days away  
+1.4  
+
+**Given** the game is 12 days away 
+
 **When** I open the event page  
+
 **Then** I should see "Forecast available 7 days before the game"
  
 
