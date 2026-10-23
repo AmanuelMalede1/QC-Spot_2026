@@ -427,9 +427,9 @@ MySQL (Azure MySQL In App database), accessed with Entity Framework Core migrati
 
 ## Weekly Meeting
 
-[Monday] at [4 PM] on [Teams]
+Monday at 4 PM on Teams
 
-[Meeting information](https://teams.microsoft.com/meet/2413809867518453?p=jGMLcvt64DqAPlbtY0)
+Meeting Information [IS 7012 Project](https://teams.microsoft.com/meet/2413809867518453?p=jGMLcvt64DqAPlbtY0)
 
 
 
