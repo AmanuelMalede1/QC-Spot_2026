@@ -4,23 +4,20 @@ Design Document
 
 Kofi Bampoh, Amanuel Malede, and Bradley Melena
 
-# Introduction
- QC Spot connects Cincinnati homeowners who have spare driveway space with fans who
-want to park close to Bengals, Reds, and FC Cincinnati games.
+## Introduction
+ Have you ever circled the stadium searching for parking while kickoff gets closer? QC Spot connects Cincinnati homeowners who have spare driveway space with fans who want to park close to Bengals, Reds, and FC Cincinnati games. QC Spot can help you:
 
-#### **For Fans**
-- Browse upcoming home games and see how many spots are open
-- Spots ranked by walking distance to the stadium
-- Game-day weather forecast on every event page
-- Reserve in seconds, with the price shown before you confirm
+- Browse upcoming home games and see how many spots are open.
+- See spots ranked by walking distance to the stadium.
+- Check the game-day weather forecast before you go.
+- Reserve a space in advance and see the price before you confirm.
+- List your own driveway or yard for specific game days, and set your own price.
 - Rate your spot after the game
 
- #### **For Hosts**
-- List a driveway or yard for specific game days Set your own price and number of spaces 
-- Double-booking protection: the last space can only be reserved once
-- Your street address stays hidden until a booking is confirmed
+Use your Android or IOS device to find parking near the stadium, or earn money from space you are not using. Developers can also use our JSON API to show open parking in their own apps.
 
-Hosts can user their phone or pc to list a free driveway or yard, and fans can browse upcoming games and browse open spots 
+## Logo
+![QC Spot Logo](https://github.com/AmanuelMalede1/QC-Spot_2026/blob/master/QC%20Spot/wwwroot/Images/logo_QC-Spot.png?raw=true)
 
 ## Storyboard
 ![QC Spot Storyboard](https://github.com/AmanuelMalede1/QC-Spot_2026/blob/master/QC%20Spot/wwwroot/Images/storyboard.png?raw=true)
