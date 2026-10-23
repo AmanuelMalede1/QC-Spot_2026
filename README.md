@@ -418,6 +418,13 @@ MySQL (Azure MySQL In App database), accessed with Entity Framework Core migrati
 | WeatherCache | Id, VenueId, ForecastDate, ResponseJson, FetchedAt | FK to Venues; unique on VenueId + ForecastDate |
 | GeocodeCache | Id, NormalizedAddress, Latitude, Longitude, FetchedAt | Unique on NormalizedAddress |
 
+## Scrum Roles
+
+- DevOps/Product Owner/Scrum Master: Kofi Bampoh
+- Frontend Developer: Bradley Melena
+- Integration Developer: Amanuel Malede
+- Database/Booking Developer: Amanuel Malede
+
 
 
 
