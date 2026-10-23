@@ -401,6 +401,22 @@ Ratings are 1 to 5 stars. There is one review per booking.
 
 [FC Cincinnati Stats API](https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/18267/schedule)
 
+## Database
+ 
+MySQL (Azure MySQL In App database), accessed with Entity Framework Core migrations.
+
+| Table | Fields | Relationships and rules |
+| --- | --- | --- |
+| Users | Id, Email, DisplayName, Role (Host or Guest), PasswordHash, CreatedAt | Hosts many listings, makes many bookings |
+| Venues | Id, Name, Latitude, Longitude, Address | Has many events |
+| Events | Id, VenueId, Title, StartsAt, SourceName, SourceId, Status | FK to Venues; unique on SourceName + SourceId |
+| Listings | Id, HostId, Address, Latitude, Longitude, SpaceCount, PricePerSpace, Notes, PhotoPath, PhotoAltText, IsActive | FK to Users (host) |
+| ListingAvailability | Id, ListingId, EventId, SpacesOffered | FKs to Listings and Events; unique on ListingId + EventId |
+| Bookings | Id, ListingId, EventId, GuestId, SpacesBooked, VehicleDescription, Status, Price, Commission, CreatedAt | FKs to Listings, Events, Users (guest); confirmed SpacesBooked never exceeds SpacesOffered |
+| Reviews | Id, BookingId, Rating (1 to 5), Comment, CreatedAt | One review per booking |
+| WeatherCache | Id, VenueId, ForecastDate, ResponseJson, FetchedAt | FK to Venues; unique on VenueId + ForecastDate |
+| GeocodeCache | Id, NormalizedAddress, Latitude, Longitude, FetchedAt | Unique on NormalizedAddress |
+
 
 
 
