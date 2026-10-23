@@ -405,6 +405,7 @@ Ratings are 1 to 5 stars. There is one review per booking.
  
 MySQL (Azure MySQL In App database), accessed with Entity Framework Core migrations.
 
+
 | Table | Fields | Relationships and rules |
 | --- | --- | --- |
 | Users | Id, Email, DisplayName, Role (Host or Guest), PasswordHash, CreatedAt | Hosts many listings, makes many bookings |
