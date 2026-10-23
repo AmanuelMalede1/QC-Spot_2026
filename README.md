@@ -391,13 +391,13 @@ Ratings are 1 to 5 stars. There is one review per booking.
  
 ## Data Sources
 
-[National Weather Service forecast](https://www.weather.gov/documentation/services-web-api) (`api.weather.gov`, public, no key, identifying User-Agent required)
+[National Weather Service forecast](https://www.weather.gov/documentation/services-web-api) 
 
-[U.S. Census Geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html) (public, no key, called from the server)
+[U.S. Census Geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html) 
 
-[MLB Stats API] (https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=113&startDate=2026-07-01&endDate=2026-07-31&gameType=R) (public, official: Reds schedule) 
+[MLB Stats API] (https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=113&startDate=2026-07-01&endDate=2026-07-31&gameType=R) 
 
-[Bengals Stats API](https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/cin/schedule) (public, official: Bengals schedule)
+[Bengals Stats API](https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/cin/schedule)
 
 
 
