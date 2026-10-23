@@ -1,6 +1,5 @@
 # QC Spot
 
----
 Design Document
 
 Kofi Bampoh, Amanuel Malede, and Bradley Melena
@@ -23,7 +22,8 @@ want to park close to Bengals, Reds, and FC Cincinnati games.
 
 Hosts can user their phone or pc to list a free driveway or yard, and fans can browse upcoming games and browse open spots 
 
-
+## Storyboard
+![QC Spot Storyboard](https://github.com/AmanuelMalede1/QC-Spot_2026/blob/master/QC%20Spot/wwwroot/Images/storyboard.png?raw=true)
 
 
 
