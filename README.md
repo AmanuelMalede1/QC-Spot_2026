@@ -1,5 +1,4 @@
 # QC Spot
-
 ---
 ###### Park close. Tailgate longer.
 
