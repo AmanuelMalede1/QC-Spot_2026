@@ -399,6 +399,8 @@ Ratings are 1 to 5 stars. There is one review per booking.
 
 [Bengals Stats API](https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/cin/schedule)
 
+[FC Cincinnati Stats API](https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/18267/schedule)
+
 
 
 
