@@ -34,9 +34,32 @@ Use your Android or IOS device to find parking near the stadium, or earn money f
     
 6. **Reviews/Create:** star rating and comment.
 
+The mockups show street addresses to keep the drawing readable. The real app shows only an approximate location (for example, "400 block of Elm St") until a booking is confirmed.
+
 ## Functional Requirements 
 
+### Requirement 100.0: Browse Events
 
+### Scenario
 
+As a fan, I want to see upcoming home games so that I can pick the game I'm parking for.
 
+#### Dependencies
+
+Event schedule data are available and imported.
+
+#### Assumptions
+
+Only future events are shown. Times are shown in Eastern Time.
+
+#### Examples
+
+1.1  
+
+**Given** the NWS returns 54 F and a 10% chance of rain for Paycor Stadium at 1 PM Sunday
+
+**When** I open the event page  
+
+**Then** I should see "54 F", "10% chance of rain", and an "Updated" time
+ 
 
