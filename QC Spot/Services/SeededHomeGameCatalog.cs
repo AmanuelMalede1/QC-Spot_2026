@@ -1,0 +1,32 @@
+using QC_Spot.Models;
+
+namespace QC_Spot.Services;
+
+public sealed class SeededHomeGameCatalog : IHomeGameCatalog, IWeatherForecastProvider
+{
+    private readonly IReadOnlyList<HomeGame> _games;
+    private readonly IReadOnlyDictionary<Guid, WeatherForecast> _forecasts;
+
+    public SeededHomeGameCatalog()
+    {
+        var baseDate = DateTimeOffset.Now.Date.AddDays(14);
+        var games = new[]
+        {
+            new HomeGame { Team = Team.Bengals, Start = new DateTimeOffset(baseDate.AddHours(13), TimeSpan.FromHours(-4)), Stadium = "Paycor Stadium" },
+            new HomeGame { Team = Team.Reds, Start = new DateTimeOffset(baseDate.AddDays(14).AddHours(18).AddMinutes(40), TimeSpan.FromHours(-4)), Stadium = "Great American Ball Park" },
+            new HomeGame { Team = Team.FcCincinnati, Start = new DateTimeOffset(baseDate.AddDays(28).AddHours(19), TimeSpan.FromHours(-4)), Stadium = "TQL Stadium" }
+        };
+        _games = games;
+        _forecasts = games.ToDictionary(game => game.Id, game => new WeatherForecast
+        {
+            HomeGameId = game.Id,
+            Summary = game.Team == Team.Bengals ? "Partly cloudy" : "Clear",
+            Temperature = game.Team == Team.Reds ? 76 : 72,
+            Precipitation = "10%"
+        });
+    }
+
+    public IReadOnlyList<HomeGame> GetGames() => _games;
+
+    public WeatherForecast? GetForecast(Guid gameId) => _forecasts.GetValueOrDefault(gameId);
+}

@@ -1,10 +1,118 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Parking near Cincinnati stadiums";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="hero-panel rounded-4 p-4 p-md-5 mb-4">
+    <p class="eyebrow mb-2">Park close. Cheer louder.</p>
+    <h1 class="display-5 fw-bold">Find game-day parking in Cincinnati</h1>
+    <p class="lead mb-0">QC Spot connects fans with nearby driveway and yard parking for Bengals, Reds, and FC Cincinnati home games.</p>
 </div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<section class="mb-5" aria-labelledby="games-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 id="games-heading" class="h3 mb-0">Upcoming home games</h2>
+        <a class="btn btn-outline-primary btn-sm" asp-page="/OpenSpots">Open spots JSON</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var game in Model.UpcomingGames)
+        {
+            <div class="col-12 col-md-4">
+                <article class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h3 class="h5">@game.DisplayTeam</h3>
+                        <p class="mb-1">@game.Start.ToLocalTime().ToString("ddd, MMM d · h:mm tt")</p>
+                        <p class="text-secondary mb-0">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="mb-5" aria-labelledby="spots-heading">
+    <h2 id="spots-heading" class="h3 mb-3">Available parking, closest first</h2>
+    @if (Model.OpenSpots.Count == 0)
+    {
+        <div class="alert alert-info">No open spots are listed yet. Check back soon.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var spot in Model.OpenSpots)
+            {
+                <div class="col-12 col-lg-6">
+                    <article class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <h3 class="h5 mb-1">@spot.Address</h3>
+                                    <p class="text-secondary mb-2">@spot.Game.DisplayTeam · @spot.Game.Start.ToLocalTime().ToString("MMM d")</p>
+                                </div>
+                                <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
+                            </div>
+                            <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles to @spot.Game.Stadium · @spot.AvailableSpaces available</p>
+                            <p class="small mb-3">
+                                <span aria-label="Weather">@(spot.Weather?.Summary ?? "Weather unavailable")</span>
+                                @if (spot.Weather?.Temperature is int temperature)
+                                {
+                                    <span> · @temperature°F · @spot.Weather.Precipitation rain</span>
+                                }
+                                <br />
+                                <span aria-label="Rating">@(spot.AverageRating is double average ? $"{average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
+                            </p>
+                            <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
+                                <input type="hidden" asp-for="Reservation.ListingId" value="@spot.Id" />
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.FanName">Your name</label><input class="form-control" asp-for="Reservation.FanName" placeholder="Your name" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.Email">Email</label><input class="form-control" asp-for="Reservation.Email" placeholder="Email" type="email" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.LicensePlate">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" placeholder="License plate" /></div>
+                                </div>
+                                <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
+                                <button class="btn btn-primary" type="submit">Reserve one spot</button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section class="listing-panel rounded-4 p-4 mb-5" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="h3">Have a spot to share?</h2>
+    <p>List your driveway or yard space for an upcoming home game.</p>
+    <form method="post" asp-page-handler="List">
+        <div class="row g-3">
+            <div class="col-12 col-md-6"><label asp-for="Listing.HomeownerName" class="form-label"></label><input asp-for="Listing.HomeownerName" class="form-control" /><span asp-validation-for="Listing.HomeownerName" class="text-danger"></span></div>
+            <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
+            <div class="col-6 col-md-3"><label asp-for="Listing.TotalSpaces" class="form-label"></label><input asp-for="Listing.TotalSpaces" class="form-control" /><span asp-validation-for="Listing.TotalSpaces" class="text-danger"></span></div>
+            <div class="col-6 col-md-3"><label asp-for="Listing.WalkingDistance" class="form-label"></label><input asp-for="Listing.WalkingDistance" class="form-control" /><span asp-validation-for="Listing.WalkingDistance" class="text-danger"></span></div>
+            <div class="col-12 col-md-3"><label asp-for="Listing.GameId" class="form-label">Game day</label><select asp-for="Listing.GameId" class="form-select"><option value="">Choose a game</option>@foreach (var game in Model.UpcomingGames) { <option value="@game.Id">@game.DisplayTeam — @game.Start.ToLocalTime().ToString("MMM d")</option> }</select><span asp-validation-for="Listing.GameId" class="text-danger"></span></div>
+            <div class="col-12 col-md-3"><label asp-for="Listing.PricePerSpot" class="form-label"></label><input asp-for="Listing.PricePerSpot" class="form-control" /><span asp-validation-for="Listing.PricePerSpot" class="text-danger"></span></div>
+        </div>
+        <button class="btn btn-dark mt-4" type="submit">List my parking spot</button>
+    </form>
+</section>
+
+<section class="border rounded-4 p-4" aria-labelledby="rate-heading">
+    <h2 id="rate-heading" class="h3">Rate a spot after your game</h2>
+    <p class="text-secondary">Use your reservation confirmation after the game to leave one rating from 1 to 5 stars.</p>
+    <form method="post" asp-page-handler="Rate" class="row g-3 align-items-end">
+        <div class="col-12 col-md-6"><label asp-for="Rating.ReservationId" class="form-label">Reservation confirmation</label><input asp-for="Rating.ReservationId" class="form-control" placeholder="Confirmation ID" /></div>
+        <div class="col-6 col-md-3"><label asp-for="Rating.Stars" class="form-label">Stars (1–5)</label><input asp-for="Rating.Stars" class="form-control" min="1" max="5" /></div>
+        <div class="col-6 col-md-3"><button class="btn btn-outline-dark w-100" type="submit">Submit rating</button></div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

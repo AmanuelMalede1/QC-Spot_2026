@@ -6,7 +6,7 @@ namespace QC_Spot.Pages
 {
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [IgnoreAntiforgeryToken]
-    public class ErrorModel : PageModel
+    public class ErrorModel(ILogger<ErrorModel> logger) : PageModel
     {
         public string? RequestId { get; set; }
 
@@ -15,6 +15,7 @@ namespace QC_Spot.Pages
         public void OnGet()
         {
             RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+            logger.LogError("Unhandled request error {RequestId}", RequestId);
         }
     }
 

@@ -1,0 +1,97 @@
+using QC_Spot.Models;
+
+namespace QC_Spot.Services;
+
+public sealed class QcSpotMarketplace : IQcSpotMarketplace
+{
+    private readonly IQcSpotStore _store;
+    private readonly IHomeGameCatalog _catalog;
+    private readonly ILogger<QcSpotMarketplace> _logger;
+
+    public QcSpotMarketplace(IQcSpotStore store, IHomeGameCatalog catalog, ILogger<QcSpotMarketplace> logger)
+    {
+        _store = store;
+        _catalog = catalog;
+        _logger = logger;
+    }
+
+    public IReadOnlyList<HomeGame> GetUpcomingGames() => _store.Games.Where(game => !game.IsCompleted).OrderBy(game => game.Start).ToList();
+
+    public IReadOnlyList<ParkingSpotListing> GetOpenListings() => _store.Listings
+        .Where(listing => listing.IsOpen && _store.Games.Any(game => game.Id == listing.HomeGameId && !game.IsCompleted))
+        .OrderBy(listing => listing.WalkingDistance)
+        .ThenBy(listing => listing.HomeGameId)
+        .ToList();
+
+    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections() => GetOpenListings().Select(ToProjection).ToList();
+
+    public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error)
+    {
+        if (string.IsNullOrWhiteSpace(homeownerName) || string.IsNullOrWhiteSpace(address) || totalSpaces <= 0 || walkingDistance < 0 || price < 0 || decimal.Round(price, 2) != price)
+        {
+            error = "Enter a name, address, positive space count, non-negative distance, and a valid price.";
+            return false;
+        }
+        var game = _store.Games.SingleOrDefault(item => item.Id == gameId);
+        if (game is null || game.IsCompleted)
+        {
+            error = "Choose an upcoming home game.";
+            return false;
+        }
+
+        _store.AddListing(new ParkingSpotListing
+        {
+            HomeownerName = homeownerName.Trim(), Address = address.Trim(), TotalSpaces = totalSpaces,
+            WalkingDistance = walkingDistance, HomeGameId = gameId, PricePerSpot = price
+        });
+        _logger.LogInformation("Parking listing created for game {GameId} with {Spaces} spaces", gameId, totalSpaces);
+        error = null;
+        return true;
+    }
+
+    public bool TryReserve(Guid listingId, string fanName, string email, string licensePlate, out Reservation? reservation, out string? error)
+    {
+        var validEmail = false;
+        try
+        {
+            var parsedEmail = new System.Net.Mail.MailAddress(email.Trim());
+            validEmail = parsedEmail.Address.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (FormatException)
+        {
+            validEmail = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(fanName) || !validEmail || string.IsNullOrWhiteSpace(licensePlate))
+        {
+            reservation = null;
+            error = "Enter your name, a valid email address, and vehicle license plate.";
+            return false;
+        }
+        if (!_store.TryReserve(listingId, fanName, email, licensePlate, out reservation))
+        {
+            _logger.LogWarning("Reservation conflict for listing {ListingId}", listingId);
+            error = "That parking spot is no longer available.";
+            return false;
+        }
+        _logger.LogInformation("Reservation created for listing {ListingId}", listingId);
+        error = null;
+        return true;
+    }
+
+    public bool TryRate(Guid reservationId, int stars, out string? error) => _store.TryAddRating(reservationId, stars, out error);
+    public IReadOnlyList<Reservation> GetReservations() => _store.Reservations;
+
+    public PublicSpotProjection? GetProjection(Guid listingId)
+    {
+        var listing = _store.Listings.SingleOrDefault(item => item.Id == listingId);
+        return listing is null ? null : ToProjection(listing);
+    }
+
+    private PublicSpotProjection ToProjection(ParkingSpotListing listing)
+    {
+        var game = _store.Games.Single(item => item.Id == listing.HomeGameId);
+        var ratings = _store.Ratings.Where(rating => rating.ListingId == listing.Id).ToList();
+        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", listing.PricePerSpot, game, _catalog.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
+    }
+}

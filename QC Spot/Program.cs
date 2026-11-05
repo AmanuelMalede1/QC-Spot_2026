@@ -1,7 +1,14 @@
+using QC_Spot.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddSingleton<SeededHomeGameCatalog>();
+builder.Services.AddSingleton<IHomeGameCatalog>(services => services.GetRequiredService<SeededHomeGameCatalog>());
+builder.Services.AddSingleton<IWeatherForecastProvider>(services => services.GetRequiredService<SeededHomeGameCatalog>());
+builder.Services.AddSingleton<IQcSpotStore, InMemoryQcSpotStore>();
+builder.Services.AddSingleton<IQcSpotMarketplace, QcSpotMarketplace>();
 
 var app = builder.Build();
 

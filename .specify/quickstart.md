@@ -62,3 +62,16 @@ dotnet build
 ```
 
 The implementation must add automated coverage for validation, page handlers, reservation capacity, ratings, feed projections, and the primary responsive/user-flow acceptance scenarios before release.
+
+## Constitution review
+
+- Code quality: domain rules are in shared services and page models handle request flow.
+- Testing: the solution build and all automated tests pass before completion.
+- UX and accessibility: forms have labels, validation summaries, status regions, responsive
+  Bootstrap layouts, and mobile-width styles.
+- Performance: the initial workload uses bounded in-memory projections and deterministic
+  distance sorting.
+- Security and observability: public feed projections omit private reservation data, forms
+  use framework validation and antiforgery, and structured logs omit personal data.
+- Deferred risk: in-memory data is lost on restart; durable persistence, payments, and live
+  sports/weather integrations remain outside the initial implementation scope.

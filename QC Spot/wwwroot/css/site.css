@@ -19,6 +19,39 @@ html {
 
 body {
   margin-bottom: 60px;
+  color: #172033;
+  background: #f7f8fb;
+}
+
+.hero-panel {
+  color: white;
+  background: linear-gradient(135deg, #173b72, #217a83);
+}
+
+.eyebrow {
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.listing-panel {
+  background: #eaf3f1;
+}
+
+.price {
+  color: #0c6b5c;
+  white-space: nowrap;
+}
+
+.card {
+  border: 0;
+}
+
+@media (max-width: 575.98px) {
+  .hero-panel h1 {
+    font-size: 2rem;
+  }
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
