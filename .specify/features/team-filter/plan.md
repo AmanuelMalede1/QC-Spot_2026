@@ -16,7 +16,7 @@ Add an optional team filter to the in-memory marketplace’s open-listing query 
 
 **Storage**: Existing singleton `InMemoryQcSpotStore`; no schema, persistence, or migration changes
 
-**Testing**: Existing MSTest project with unit/page tests and markup/integration regression tests; run `dotnet test` and `dotnet build`
+**Testing**: Existing MSTest project with unit/page tests and integration-style `IndexModel` tests that seed the catalog, in-memory store, and marketplace; use `dotnet test` and `dotnet build` with no new packages
 
 **Target Platform**: .NET 10 Razor Pages application running locally in Visual Studio Community 2026 and deployed to Azure; responsive Android and iOS phone browsers
 
@@ -67,7 +67,8 @@ QC Spot/
 QC Spot.Tests/
 ├── Pages/IndexAvailabilityTests.cs     # Team filtering and page behavior
 ├── Integration/ResponsivePageTests.cs  # Labeled/mobile-friendly markup regression
-└── Integration/OpenSpotsFeedTests.cs   # Parameterless JSON-feed regression
+├── Integration/OpenSpotsFeedTests.cs   # Parameterless JSON-feed regression
+└── Integration/TeamFilterPageTests.cs # Seeded IndexModel filter/reload/invalid-input checks
 ```
 
 **Structure Decision**: Use the existing single Razor Pages project and its MSTest project. No new project, data store, API endpoint, migration, or client-side package is needed. The service contract and implementation own filtering; the home page owns query binding and presentation.
@@ -82,9 +83,9 @@ QC Spot.Tests/
 
 2. **Home-page state and loading**
    - Add `[BindProperty(SupportsGet = true)] public Team? Team { get; set; }` to `IndexModel`.
-   - Normalize unsupported query input to the All teams/null state without displaying a model-binding error to the fan.
+    - Normalize unsupported query input to the All teams/null state without displaying a model-binding error to the fan; valid query values are exactly `Bengals`, `Reds`, and `FcCincinnati`, matched case-insensitively.
    - Pass the normalized selection to `GetOpenSpotProjections` in `LoadPage`; continue loading `UpcomingGames` through the existing unfiltered method.
-   - Preserve the selected query value across relevant home-page form posts/redirects only where needed for the page state; do not alter reservation, listing, or rating business operations.
+    - Keep reservation, listing, and rating forms and handlers unchanged; the selected team persists only through the GET URL.
 
 3. **Razor markup and responsive behavior**
    - Place a labeled `select` above the available-parking list, using `Model.Team` and the existing enum values.
@@ -93,6 +94,7 @@ QC Spot.Tests/
    - Retain the current spot cards and reservation forms. Use the existing responsive Bootstrap classes and show the team-specific friendly no-match message only for a valid non-null filter with zero results.
 
 4. **Automated verification**
-   - Extend focused marketplace/page tests to cover all-team default, each supported team, upcoming-game exclusion, no-match results, closest-first ordering, URL-bound selection, and invalid-selection fallback.
-   - Extend markup checks for the visible label, native select options, location above the parking list, and responsive/accessibility semantics.
+    - Extend focused marketplace/page tests to cover all-team default, each supported team, upcoming-game exclusion, no-match results, closest-first ordering, URL-bound selection, and invalid-selection fallback. Integration-style checks must seed the catalog, in-memory store, and marketplace, set `IndexModel.Team` as query binding would, call `OnGet`, and assert results; no new packages are permitted.
+    - Extend markup checks for the visible label, native select options, location above the parking list, and responsive/accessibility semantics, including Chrome DevTools device-mode checks for Pixel 7 and iPhone 14 layouts.
+    - Measure a seeded filtered `OnGet` with `System.Diagnostics.Stopwatch` and verify it completes within 3 seconds.
    - Keep and run existing feed, reservation, listing, rating, and upcoming-game tests to prove unchanged behavior.

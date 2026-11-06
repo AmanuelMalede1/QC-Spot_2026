@@ -51,12 +51,12 @@
 ### Tests first — must fail before UI implementation
 
 - [ ] T011 [US2] Add failing page-model regression assertions in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for absent, empty, and unsupported team query values falling back to every open spot in closest-first order.
+- [ ] T012 [US2] Add a failing rendered-page-style test in `QC Spot.Tests/Integration/TeamFilterPageTests.cs` following `OpenSpotsFeedTests`: build the seeded catalog, in-memory store, and marketplace, set `IndexModel.Team` to a valid team with no matching open spots, call `OnGet`, and verify the page state supports displaying “No open spots for this team yet.” before implementing the filtered no-match message.
 
 ### Implementation
 
-- [ ] T012 [US2] Add the home-page GET filter form in `QC Spot/Pages/Index.cshtml` above the “Available parking, closest first” heading, with a visible label and options All teams, Bengals, Reds, and FC Cincinnati rendered from the existing `Team` enum/display naming.
-- [ ] T013 [US2] Preserve the existing all-team empty-state message and add the friendly filtered no-match message in `QC Spot/Pages/Index.cshtml` only when a valid non-null team selection has zero open spots.
-- [ ] T014 [US2] Preserve selected team query state for relevant home-page form posts/redirects in `QC Spot/Pages/Index.cshtml.cs` and `QC Spot/Pages/Index.cshtml` without changing reservation, listing, or rating handler behavior.
+- [ ] T013 [US2] Add the home-page GET filter form in `QC Spot/Pages/Index.cshtml` above the “Available parking, closest first” heading, with a visible label and options All teams, Bengals, Reds, and FC Cincinnati rendered from the existing `Team` enum/display naming.
+- [ ] T014 [US2] Preserve the existing all-team empty-state message and add the friendly filtered no-match message in `QC Spot/Pages/Index.cshtml` only when a valid non-null team selection has zero open spots.
 - [ ] T015 [US2] Run the focused availability tests and verify the All teams/default behavior remains green after adding the selector and empty states.
 
 ---
@@ -71,12 +71,13 @@
 
 - [ ] T016 [US3] Add failing markup assertions in `QC Spot.Tests/Integration/ResponsivePageTests.cs` for a visible team-filter label, native select control, all required option labels, GET submission, placement before the available-parking list, and existing responsive/accessibility semantics.
 - [ ] T017 [US3] Add failing page-model/query-state assertions in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for a valid team value supplied through GET binding remaining selected when the page reloads with the same query value.
+- [ ] T018 [US3] Add a failing integration-style test in `QC Spot.Tests/Integration/TeamFilterPageTests.cs` following `OpenSpotsFeedTests`: build the seeded catalog, in-memory store, and marketplace; set `IndexModel.Team` as the query string would for `/?team=Reds`, `/?team=Bengals`, and `/?team=FcCincinnati`; call `OnGet`, create a fresh `IndexModel` with the same selection and call `OnGet` again for reload behavior, and use `Lakers` as an invalid value to verify case-insensitive valid enum values, selected state, and filtered/All teams results before implementing the page contract.
 
 ### Implementation
 
-- [ ] T018 [US3] Update `QC Spot/Pages/Index.cshtml` to submit the selector with GET query parameter `team`, use existing responsive form classes, and render `FC Cincinnati` while binding the enum value `Team.FcCincinnati`.
-- [ ] T019 [US3] Ensure `QC Spot/Pages/Index.cshtml.cs` leaves valid bound team values available to the view after `LoadPage` and safely clears/normalizes unsupported query input without exposing a validation error.
-- [ ] T020 [US3] Run the responsive markup and page query-state tests and manually verify the selector on representative Android and iOS phone browsers without horizontal scrolling or overlapping controls.
+- [ ] T019 [US3] Update `QC Spot/Pages/Index.cshtml` to submit the selector with GET query parameter `team`, use existing responsive form classes, and render `FC Cincinnati` while binding the enum value `Team.FcCincinnati`; valid query values are exactly `Bengals`, `Reds`, and `FcCincinnati`, case-insensitively.
+- [ ] T020 [US3] Ensure `QC Spot/Pages/Index.cshtml.cs` leaves valid bound team values available to the view after `LoadPage` and safely clears/normalizes unsupported query input without exposing a validation error.
+- [ ] T021 [US3] Run the responsive markup, page query-state, and integration-style tests and manually verify the selector in Chrome DevTools device mode for a representative Pixel 7 Android profile and iPhone 14 profile without horizontal scrolling or overlapping controls.
 
 ---
 
@@ -88,12 +89,12 @@
 
 ### Regression verification
 
-- [ ] T021 [US4] Run the regression assertions from T004 against `/OpenSpots` and confirm the parameterless marketplace call retains the same unfiltered privacy-safe projection behavior.
-- [ ] T022 [US4] Run the regression assertions from T004 for `QC Spot.Tests/Pages/IndexReservationTests.cs`, `QC Spot.Tests/Pages/IndexListingTests.cs`, and `QC Spot.Tests/Pages/IndexRatingTests.cs` to verify the filter does not change reservation, listing, or rating outcomes.
+- [ ] T022 [US4] Run the regression assertions from T004 against `/OpenSpots` and confirm the parameterless marketplace call retains the same unfiltered privacy-safe projection behavior.
+- [ ] T023 [US4] Run the regression assertions from T004 for `QC Spot.Tests/Pages/IndexReservationTests.cs`, `QC Spot.Tests/Pages/IndexListingTests.cs`, and `QC Spot.Tests/Pages/IndexRatingTests.cs` to verify the filter does not change reservation, listing, or rating outcomes.
 
 ### Verification
 
-- [ ] T023 [US4] Run the full `QC Spot.Tests/QC Spot.Tests.csproj` suite and confirm upcoming-game, reservation, listing, rating, and JSON feed tests pass without modifying their existing behavior.
+- [ ] T024 [US4] Run the full `QC Spot.Tests/QC Spot.Tests.csproj` suite and confirm upcoming-game, reservation, listing, rating, and JSON feed tests pass without modifying their existing behavior.
 
 ---
 
@@ -101,9 +102,10 @@
 
 **Purpose**: Complete validation and review against the approved specification and constitution.
 
-- [ ] T024 Run `dotnet build QC Spot.slnx` and resolve any compilation or analyzer issues caused by the new optional marketplace signatures or page binding.
-- [ ] T025 Run the scenarios in `.specify/features/team-filter/quickstart.md`, including valid team URLs, All teams, no-match messaging, responsive markup, and unaffected feature flows.
-- [ ] T026 Review the changed implementation and tests against `.specify/memory/constitution.md`, `.specify/features/team-filter/spec.md`, and `.specify/features/team-filter/plan.md`; record any intentionally deferred risks in the implementation review.
+- [ ] T025 Add or run a local test using `System.Diagnostics.Stopwatch` around the filtered `IndexModel.OnGet` call with the seeded catalog, in-memory store, and marketplace, and assert the elapsed time is under 3 seconds.
+- [ ] T026 Run `dotnet build QC Spot.slnx` and resolve any compilation or analyzer issues caused by the new optional marketplace signatures or page binding.
+- [ ] T027 Run the scenarios in `.specify/features/team-filter/quickstart.md`, including valid team URLs, All teams, no-match messaging, responsive markup, and unaffected feature flows.
+- [ ] T028 Review the changed implementation and tests against `.specify/memory/constitution.md`, `.specify/features/team-filter/spec.md`, and `.specify/features/team-filter/plan.md`; record any intentionally deferred risks in the implementation review.
 
 ---
 
@@ -137,7 +139,7 @@
 
 ## Parallel Opportunities
 
-- T003 and T004 can run in parallel because they are read-only repository/test-structure reviews.
+- T003 and T004 can proceed in parallel because T003 reviews the production/domain seams while T004 authors regression tests in separate test files.
 - After Phase 2, T005 and T006 can be written in parallel because they target separate test concerns before production changes.
 - T016 and T017 can be written in parallel because they target separate markup and page-model concerns before the UI implementation.
 - T021 and T022 can be written in parallel because they target separate regression boundaries.
