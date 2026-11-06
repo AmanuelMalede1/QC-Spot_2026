@@ -45,6 +45,37 @@ public sealed class IndexAvailabilityTests
     }
 
     [TestMethod]
+    public void UnavailableSpotsAndEmptyStateAreUnchangedForEverySort()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var game = catalog.GetGames()[0];
+        marketplace.TryCreateListing("Open", "Open St", 1, .2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Reserved", "Reserved St", 1, .1m, game.Id, 5m, out _);
+        var reserved = marketplace.GetOpenListings().Single(listing => listing.Address == "Reserved St");
+        marketplace.TryReserve(reserved.Id, "Fan", "fan@example.com", "ABC123", out _, out _);
+
+        foreach (var sort in new string?[] { IndexModel.ClosestSort, IndexModel.PriceLowToHighSort, IndexModel.PriceHighToLowSort, null, "unknown" })
+        {
+            var model = new IndexModel(marketplace) { Sort = sort };
+            model.OnGet();
+
+            CollectionAssert.AreEqual(new[] { "Open St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
+        }
+
+        var emptyStore = new InMemoryQcSpotStore(catalog);
+        var emptyModel = new IndexModel(new QcSpotMarketplace(emptyStore, catalog, NullLogger<QcSpotMarketplace>.Instance));
+        foreach (var sort in new string?[] { IndexModel.ClosestSort, IndexModel.PriceLowToHighSort, IndexModel.PriceHighToLowSort, null, "unknown" })
+        {
+            emptyModel.Sort = sort;
+            emptyModel.OnGet();
+
+            Assert.AreEqual(0, emptyModel.OpenSpots.Count);
+        }
+    }
+
+    [TestMethod]
     public void HomePageNormalizesValidSortToServiceSortOrder()
     {
         var model = CreateModel();

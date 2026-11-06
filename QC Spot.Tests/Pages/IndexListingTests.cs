@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
@@ -18,6 +20,27 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
+    public void ListingPostIgnoresValidationErrorsFromOtherForms()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
+        model.TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider());
+        model.Listing.HomeownerName = "Host";
+        model.Listing.Address = "123 Main St";
+        model.Listing.TotalSpaces = 1;
+        model.Listing.WalkingDistance = .5m;
+        model.Listing.GameId = catalog.GetGames()[0].Id;
+        model.Listing.PricePerSpot = 20m;
+        model.ModelState.AddModelError("Rating.Stars", "Invalid rating");
+        model.ModelState.AddModelError("Reservation.Email", "Invalid email");
+
+        var result = model.OnPostList();
+
+        Assert.IsInstanceOfType(result, typeof(Microsoft.AspNetCore.Mvc.RedirectToPageResult));
+    }
+
+    [TestMethod]
     public void InvalidListingDoesNotCreateListing()
     {
         var model = CreateModel();
@@ -31,5 +54,14 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         return new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
+    }
+
+    private sealed class TestTempDataProvider : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values)
+        {
+        }
     }
 }

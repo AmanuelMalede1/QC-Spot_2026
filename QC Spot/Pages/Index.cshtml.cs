@@ -7,17 +7,20 @@ namespace QC_Spot.Pages;
 
 public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 {
-    public const string ClosestSort = "closest";
-    public const string PriceLowToHighSort = "price-low-to-high";
-    public const string PriceHighToLowSort = "price-high-to-low";
+    public const string ClosestSort = "distance";
+    public const string PriceLowToHighSort = "price-asc";
+    public const string PriceHighToLowSort = "price-desc";
 
     public IReadOnlyList<HomeGame> UpcomingGames { get; private set; } = [];
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
     [BindProperty(SupportsGet = true)]
     public string? Sort { get; set; } = ClosestSort;
     public SpotSortOrder SortOrder { get; private set; } = SpotSortOrder.ClosestFirst;
+    [BindProperty]
     public IndexListingInput Listing { get; set; } = new();
+    [BindProperty]
     public ReservationInput Reservation { get; set; } = new();
+    [BindProperty]
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
 
@@ -25,6 +28,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
     public IActionResult OnPostList()
     {
+        RemoveModelStateForOtherForms("Listing");
         if (!ModelState.IsValid)
         {
             LoadPage();
@@ -44,6 +48,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
     public IActionResult OnPostReserve()
     {
+        RemoveModelStateForOtherForms("Reservation");
         if (marketplace.GetProjection(Reservation.ListingId) is null)
         {
             ModelState.AddModelError(string.Empty, "That parking spot is no longer available.");
@@ -69,6 +74,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
     public IActionResult OnPostRate()
     {
+        RemoveModelStateForOtherForms("Rating");
         string? error = null;
         if (!ModelState.IsValid || !marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
         {
@@ -99,5 +105,13 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
             _ => ClosestSort
         };
         OpenSpots = marketplace.GetOpenSpotProjections(SortOrder);
+    }
+
+    private void RemoveModelStateForOtherForms(string formPrefix)
+    {
+        foreach (var key in ModelState.Keys.Where(key => !key.StartsWith($"{formPrefix}.", StringComparison.Ordinal)))
+        {
+            ModelState.Remove(key);
+        }
     }
 }

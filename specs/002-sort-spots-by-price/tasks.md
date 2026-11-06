@@ -10,9 +10,9 @@
 
 **Purpose**: Confirm the existing .NET 10 Razor Pages and MSTest boundaries before feature work.
 
-- [ ] T001 [P] Confirm `QC Spot/QC Spot.csproj` targets `net10.0` and `QC Spot.Tests/QC Spot.Tests.csproj` remains the MSTest project with the existing project reference.
-- [ ] T002 [P] Review `QC Spot/Pages/OpenSpots.cshtml.cs` and `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` to record the parameterless `GetOpenSpotProjections()` feed boundary that must remain unchanged.
-- [ ] T003 [P] Review `QC Spot/Models/PublicSpotProjection.cs`, `QC Spot/Models/HomeGame.cs`, and `QC Spot/Models/ParkingSpotListing.cs` to confirm the existing price, walking-distance, game-start, and listing-ID data needed by the ordering rules.
+- [X] T001 [P] Confirm `QC Spot/QC Spot.csproj` targets `net10.0` and `QC Spot.Tests/QC Spot.Tests.csproj` remains the MSTest project with the existing project reference.
+- [X] T002 [P] Review `QC Spot/Pages/OpenSpots.cshtml.cs` and `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` to record the parameterless `GetOpenSpotProjections()` feed boundary that must remain unchanged.
+- [X] T003 [P] Review `QC Spot/Models/PublicSpotProjection.cs`, `QC Spot/Models/HomeGame.cs`, and `QC Spot/Models/ParkingSpotListing.cs` to confirm the existing price, walking-distance, game-start, and listing-ID data needed by the ordering rules.
 
 ---
 
@@ -20,8 +20,8 @@
 
 **Purpose**: Establish shared implementation constraints before user-story work.
 
-- [ ] T004 Confirm the implementation will add no package, persistence, team-filtering, or feed-query dependency and will use the existing in-memory store and MSTest fixtures described in `specs/002-sort-spots-by-price/plan.md`.
-- [ ] T005 Confirm all feature tests use isolated deterministic fixtures and that each new behavior test is written and made to fail before its covered implementation task begins; the unchanged feed check is the documented baseline-regression exception.
+- [X] T004 Confirm the implementation will add no package, persistence, team-filtering, or feed-query dependency and will use the existing in-memory store and MSTest fixtures described in `specs/002-sort-spots-by-price/plan.md`.
+- [X] T005 Confirm all feature tests use isolated deterministic fixtures and that each new behavior test is written and made to fail before its covered implementation task begins; the unchanged feed check is the documented baseline-regression exception.
 
 **Checkpoint**: Existing project boundaries and test-first constraints are confirmed; user-story work can begin.
 
@@ -37,16 +37,16 @@
 
 > **Write these tests FIRST and ensure they FAIL before the covered implementation tasks.**
 
-- [ ] T006 [P] [US1] Write and run failing service tests in `QC Spot.Tests/Services/QcSpotMarketplaceSortingTests.cs` for `Distance`, `PriceLowToHigh`, and `PriceHighToLow`, including price → walking distance → game start time → listing ID tie-breakers in both price directions.
-- [ ] T007 [P] [US1] Write and run failing Razor Page tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` that verify valid, missing, and unknown `sort` query values normalize to the corresponding service sort order and that the page receives service-sorted projections.
+- [X] T006 [P] [US1] Write and run failing service tests in `QC Spot.Tests/Services/QcSpotMarketplaceSortingTests.cs` for `Distance`, `PriceLowToHigh`, and `PriceHighToLow`, including price → walking distance → game start time → listing ID tie-breakers in both price directions.
+- [X] T007 [P] [US1] Write and run failing Razor Page tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` that verify valid, missing, and unknown `sort` query values normalize to the corresponding service sort order and that the page receives service-sorted projections.
 
 ### Implementation for User Story 1
 
-- [ ] T008 [P] [US1] Add `SpotSortOrder` in `QC Spot/Services/SpotSortOrder.cs` with `Distance`, `PriceLowToHigh`, and `PriceHighToLow` values.
-- [ ] T009 [US1] Add `GetOpenSpotProjections(SpotSortOrder sortOrder)` to `QC Spot/Services/IQcSpotMarketplace.cs` while leaving the existing parameterless method declaration unchanged.
-- [ ] T010 [US1] Implement the overload in `QC Spot/Services/QcSpotMarketplace.cs` with price direction and the deterministic price → walking distance → game start time → listing ID ordering; keep `GetOpenSpotProjections()` closest-first for the feed.
-- [ ] T011 [US1] Update `QC Spot/Pages/Index.cshtml.cs` to read and normalize the `sort` query value, fall back to `Distance`, and pass the enum to the marketplace overload.
-- [ ] T012 [US1] Update `QC Spot/Pages/Index.cshtml` with a GET form, labeled select, three visible options, selected-state rendering, and a labeled Apply button that requires no JavaScript; include keyboard navigation checks in the manual validation task.
+- [X] T008 [P] [US1] Add `SpotSortOrder` in `QC Spot/Services/SpotSortOrder.cs` with `Distance`, `PriceLowToHigh`, and `PriceHighToLow` values.
+- [X] T009 [US1] Add `GetOpenSpotProjections(SpotSortOrder sortOrder)` to `QC Spot/Services/IQcSpotMarketplace.cs` while leaving the existing parameterless method declaration unchanged.
+- [X] T010 [US1] Implement the overload in `QC Spot/Services/QcSpotMarketplace.cs` with price direction and the deterministic price → walking distance → game start time → listing ID ordering; keep `GetOpenSpotProjections()` closest-first for the feed.
+- [X] T011 [US1] Update `QC Spot/Pages/Index.cshtml.cs` to read and normalize the `sort` query value, fall back to `Distance`, and pass the enum to the marketplace overload.
+- [X] T012 [US1] Update `QC Spot/Pages/Index.cshtml` with a GET form, labeled select, three visible options, selected-state rendering, and a labeled Apply button that requires no JavaScript; include keyboard navigation checks in the manual validation task.
 
 **Checkpoint**: US1 has service-owned ordering and a no-JavaScript home-page sort control.
 
@@ -62,14 +62,14 @@
 
 > **Write these tests FIRST and ensure they FAIL before the covered implementation tasks.**
 
-- [ ] T013 [P] [US2] Write and run a failing page-model test in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` proving unavailable and fully reserved spots remain hidden and the empty state is unchanged under `distance`, `price-asc`, `price-desc`, missing, and unknown sort values.
-- [ ] T014 [P] [US2] Write and run a failing reservation page-handler test in `QC Spot.Tests/Pages/IndexReservationTests.cs` proving that a valid reservation submitted with a selected sort keeps that sort on the returned page.
-- [ ] T015 [P] [US2] Write and run a failing pre-existing-defect regression test in `QC Spot.Tests/Pages/IndexListingTests.cs` proving `OnPostList` still succeeds when `ModelState` contains errors only for `Rating.*` and `Reservation.*` keys.
+- [X] T013 [P] [US2] Write and run a failing page-model test in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` proving unavailable and fully reserved spots remain hidden and the empty state is unchanged under `distance`, `price-asc`, `price-desc`, missing, and unknown sort values.
+- [X] T014 [P] [US2] Write and run a failing reservation page-handler test in `QC Spot.Tests/Pages/IndexReservationTests.cs` proving that a valid reservation submitted with a selected sort keeps that sort on the returned page.
+- [X] T015 [P] [US2] Write and run a failing pre-existing-defect regression test in `QC Spot.Tests/Pages/IndexListingTests.cs` proving `OnPostList` still succeeds when `ModelState` contains errors only for `Rating.*` and `Reservation.*` keys.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Fix the pre-existing binding defect in `QC Spot/Pages/Index.cshtml.cs` by adding `[BindProperty]` to `Listing`, `Reservation`, and `Rating`, and make each POST handler validate only its own input keys.
-- [ ] T017 [US2] Update each reserve form in `QC Spot/Pages/Index.cshtml` to carry the current canonical sort value in a hidden `sort` field so reservation POSTs preserve the selected ordering.
+- [X] T016 [US2] Fix the pre-existing binding defect in `QC Spot/Pages/Index.cshtml.cs` by adding `[BindProperty]` to `Listing`, `Reservation`, and `Rating`, and make each POST handler validate only its own input keys.
+- [X] T017 [US2] Update each reserve form in `QC Spot/Pages/Index.cshtml` to carry the current canonical sort value in a hidden `sort` field so reservation POSTs preserve the selected ordering.
 
 **Checkpoint**: Default, invalid-input fallback, query-string persistence, and reservation sort retention are independently covered.
 
@@ -85,11 +85,11 @@
 
 > **Write this regression guard before final validation. It is expected to pass immediately because the parameterless feed contract must remain unchanged.**
 
-- [ ] T018 [P] [US3] Write and run a baseline regression guard in `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` that supplies an ignored sort query value while asserting `/open-spots.json` remains closest-first and its existing projection contract is unchanged; this test is expected to pass immediately.
+- [X] T018 [P] [US3] Write and run a baseline regression guard in `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` that supplies an ignored sort query value while asserting `/open-spots.json` remains closest-first and its existing projection contract is unchanged; this test is expected to pass immediately.
 
 ### Implementation for User Story 3
 
-- [ ] T019 [US3] Preserve `QC Spot/Pages/OpenSpots.cshtml.cs` as a parameterless `GetOpenSpotProjections()` caller; do not add sort binding or feed sorting, and verify the new overload cannot alter this path.
+- [X] T019 [US3] Preserve `QC Spot/Pages/OpenSpots.cshtml.cs` as a parameterless `GetOpenSpotProjections()` caller; do not add sort binding or feed sorting, and verify the new overload cannot alter this path.
 
 **Checkpoint**: US3 confirms that the feed is independent of home-page sorting.
 
@@ -103,8 +103,8 @@
 - [ ] T021 [P] Perform the pre-submit reservation browser check: after selecting a price order, inspect every reserve form and confirm it contains the current sort in a hidden `sort` field.
 - [ ] T022 [P] Perform the post-submit reservation browser check: submit a valid reservation after selecting a price order and confirm the returned page keeps the selected order.
 - [ ] T023 [P] Review `specs/002-sort-spots-by-price/spec.md`, `plan.md`, `data-model.md`, `quickstart.md`, and `checklists/sorting-ux.md` for consistency with the remediated task boundaries; record any deferred risk without changing the requirements artifacts.
-- [ ] T024 Run `dotnet build "QC Spot.slnx"` and require a successful solution build with no compilation errors.
-- [ ] T025 Run `dotnet test "QC Spot.slnx"` after T024 and require the complete MSTest suite to pass with no skipped feature tests.
+- [X] T024 Run `dotnet build "QC Spot.slnx"` and require a successful solution build with no compilation errors.
+- [X] T025 Run `dotnet test "QC Spot.slnx"` after T024 and require the complete MSTest suite to pass with no skipped feature tests.
 
 ---
 
