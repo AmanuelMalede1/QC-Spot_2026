@@ -39,10 +39,33 @@
 </section>
 
 <section class="mb-5" aria-labelledby="spots-heading">
+    <form method="get" class="mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-sm-8">
+                <label asp-for="Team" class="form-label">Team filter</label>
+                <select asp-for="Team" class="form-select">
+                    <option value="">All teams</option>
+                    <option value="Bengals">Bengals</option>
+                    <option value="Reds">Reds</option>
+                    <option value="FcCincinnati">FC Cincinnati</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-4">
+                <button type="submit" class="btn btn-primary">Filter</button>
+            </div>
+        </div>
+    </form>
     <h2 id="spots-heading" class="h3 mb-3">Available parking, closest first</h2>
     @if (Model.OpenSpots.Count == 0)
     {
-        <div class="alert alert-info">No open spots are listed yet. Check back soon.</div>
+        @if (Model.Team is not null)
+        {
+            <div class="alert alert-info">No open spots for this team yet.</div>
+        }
+        else
+        {
+            <div class="alert alert-info">No open spots are listed yet. Check back soon.</div>
+        }
     }
     else
     {

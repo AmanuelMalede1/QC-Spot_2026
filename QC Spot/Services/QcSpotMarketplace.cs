@@ -17,13 +17,13 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
 
     public IReadOnlyList<HomeGame> GetUpcomingGames() => _store.Games.Where(game => !game.IsCompleted).OrderBy(game => game.Start).ToList();
 
-    public IReadOnlyList<ParkingSpotListing> GetOpenListings() => _store.Listings
-        .Where(listing => listing.IsOpen && _store.Games.Any(game => game.Id == listing.HomeGameId && !game.IsCompleted))
+    public IReadOnlyList<ParkingSpotListing> GetOpenListings(Team? team = null) => _store.Listings
+        .Where(listing => listing.IsOpen && _store.Games.Any(game => game.Id == listing.HomeGameId && !game.IsCompleted && (!team.HasValue || game.Team == team.Value)))
         .OrderBy(listing => listing.WalkingDistance)
         .ThenBy(listing => listing.HomeGameId)
         .ToList();
 
-    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections() => GetOpenListings().Select(ToProjection).ToList();
+    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(Team? team = null) => GetOpenListings(team).Select(ToProjection).ToList();
 
     public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error)
     {

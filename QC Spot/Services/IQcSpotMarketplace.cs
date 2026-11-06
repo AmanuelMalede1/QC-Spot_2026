@@ -5,8 +5,8 @@ namespace QC_Spot.Services;
 public interface IQcSpotMarketplace
 {
     IReadOnlyList<HomeGame> GetUpcomingGames();
-    IReadOnlyList<ParkingSpotListing> GetOpenListings();
-    IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections();
+    IReadOnlyList<ParkingSpotListing> GetOpenListings(Team? team = null);
+    IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(Team? team = null);
     bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error);
     bool TryReserve(Guid listingId, string fanName, string email, string licensePlate, out Reservation? reservation, out string? error);
     bool TryRate(Guid reservationId, int stars, out string? error);

@@ -8,8 +8,8 @@
 
 **Purpose**: Establish the validation baseline without changing production behavior.
 
-- [ ] T001 Run the existing test suite with `dotnet test QC Spot.Tests/QC Spot.Tests.csproj` and record the baseline result before implementation.
-- [ ] T002 Run `dotnet build QC Spot.slnx` to confirm the .NET 10 solution baseline builds before implementation.
+- [x] T001 Run the existing test suite with `dotnet test QC Spot.Tests/QC Spot.Tests.csproj` and record the baseline result before implementation.
+- [x] T002 Run `dotnet build QC Spot.slnx` to confirm the .NET 10 solution baseline builds before implementation.
 
 ---
 
@@ -17,8 +17,8 @@
 
 **Purpose**: Confirm the existing in-memory/domain seams that all story work will use.
 
-- [ ] T003 [P] Review `QC Spot/Models/HomeGame.cs`, `QC Spot/Services/IQcSpotMarketplace.cs`, and `QC Spot/Services/QcSpotMarketplace.cs` to preserve the existing `Team` enum values, open/upcoming predicates, and closest-first tie ordering.
-- [ ] T004 [P] Add baseline regression assertions in `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs`, `QC Spot.Tests/Pages/IndexReservationTests.cs`, `QC Spot.Tests/Pages/IndexListingTests.cs`, and `QC Spot.Tests/Pages/IndexRatingTests.cs` for unchanged JSON feed, reservation, listing, and rating behavior; verify these tests pass before production changes.
+- [x] T003 [P] Review `QC Spot/Models/HomeGame.cs`, `QC Spot/Services/IQcSpotMarketplace.cs`, and `QC Spot/Services/QcSpotMarketplace.cs` to preserve the existing `Team` enum values, open/upcoming predicates, and closest-first tie ordering.
+- [x] T004 [P] Add baseline regression assertions in `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs`, `QC Spot.Tests/Pages/IndexReservationTests.cs`, `QC Spot.Tests/Pages/IndexListingTests.cs`, and `QC Spot.Tests/Pages/IndexRatingTests.cs` for unchanged JSON feed, reservation, listing, and rating behavior; verify these tests pass before production changes.
 
 ---
 
@@ -30,15 +30,15 @@
 
 ### Tests first — must fail before implementation
 
-- [ ] T005 [US1] Add failing marketplace tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for `GetOpenListings`/projection filtering by `Team.Bengals`, `Team.Reds`, and `Team.FcCincinnati`, including exclusion of completed games, open-listing eligibility, and preservation of `WalkingDistance` then `HomeGameId` ordering.
-- [ ] T006 [US1] Add failing home-page tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` that set the GET-bound team selection, call `IndexModel.OnGet`, and verify matching projections, no-match results, and the unchanged unfiltered upcoming-game collection.
+- [x] T005 [US1] Add failing marketplace tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for `GetOpenListings`/projection filtering by `Team.Bengals`, `Team.Reds`, and `Team.FcCincinnati`, including exclusion of completed games, open-listing eligibility, and preservation of `WalkingDistance` then `HomeGameId` ordering.
+- [x] T006 [US1] Add failing home-page tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` that set the GET-bound team selection, call `IndexModel.OnGet`, and verify matching projections, no-match results, and the unchanged unfiltered upcoming-game collection.
 
 ### Implementation
 
-- [ ] T007 [US1] Add an optional `Team? team = null` parameter to `GetOpenListings` and the projection query in `QC Spot/Services/IQcSpotMarketplace.cs`, preserving parameterless source compatibility for existing callers.
-- [ ] T008 [US1] Implement the optional team predicate in `QC Spot/Services/QcSpotMarketplace.cs` while retaining the existing open/upcoming-game predicates and `WalkingDistance`/`HomeGameId` ordering.
-- [ ] T009 [US1] Add `[BindProperty(SupportsGet = true)] public Team? Team { get; set; }` to `QC Spot/Pages/Index.cshtml.cs`, normalize absent/unsupported filter input to All teams, and pass the normalized selection to the marketplace projection query without changing reservation, listing, rating, or upcoming-game operations.
-- [ ] T010 [US1] Run the focused availability tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` and confirm the tests added in T005-T006 pass.
+- [x] T007 [US1] Add an optional `Team? team = null` parameter to `GetOpenListings` and the projection query in `QC Spot/Services/IQcSpotMarketplace.cs`, preserving parameterless source compatibility for existing callers.
+- [x] T008 [US1] Implement the optional team predicate in `QC Spot/Services/QcSpotMarketplace.cs` while retaining the existing open/upcoming-game predicates and `WalkingDistance`/`HomeGameId` ordering.
+- [x] T009 [US1] Add `[BindProperty(SupportsGet = true)] public Team? Team { get; set; }` to `QC Spot/Pages/Index.cshtml.cs`, normalize absent/unsupported filter input to All teams, and pass the normalized selection to the marketplace projection query without changing reservation, listing, rating, or upcoming-game operations.
+- [x] T010 [US1] Run the focused availability tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` and confirm the tests added in T005-T006 pass.
 
 ---
 
@@ -50,14 +50,14 @@
 
 ### Tests first — must fail before UI implementation
 
-- [ ] T011 [US2] Add failing page-model regression assertions in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for absent, empty, and unsupported team query values falling back to every open spot in closest-first order.
-- [ ] T012 [US2] Add a failing rendered-page-style test in `QC Spot.Tests/Integration/TeamFilterPageTests.cs` following `OpenSpotsFeedTests`: build the seeded catalog, in-memory store, and marketplace, set `IndexModel.Team` to a valid team with no matching open spots, call `OnGet`, and verify the page state supports displaying “No open spots for this team yet.” before implementing the filtered no-match message.
+- [x] T011 [US2] Add failing page-model regression assertions in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for absent, empty, and unsupported team query values falling back to every open spot in closest-first order.
+- [x] T012 [US2] Add a failing rendered-page-style test in `QC Spot.Tests/Integration/TeamFilterPageTests.cs` following `OpenSpotsFeedTests`: build the seeded catalog, in-memory store, and marketplace, set `IndexModel.Team` to a valid team with no matching open spots, call `OnGet`, and verify the page state supports displaying “No open spots for this team yet.” before implementing the filtered no-match message.
 
 ### Implementation
 
-- [ ] T013 [US2] Add the home-page GET filter form in `QC Spot/Pages/Index.cshtml` above the “Available parking, closest first” heading, with a visible label and options All teams, Bengals, Reds, and FC Cincinnati rendered from the existing `Team` enum/display naming.
-- [ ] T014 [US2] Preserve the existing all-team empty-state message and add the friendly filtered no-match message in `QC Spot/Pages/Index.cshtml` only when a valid non-null team selection has zero open spots.
-- [ ] T015 [US2] Run the focused availability tests and verify the All teams/default behavior remains green after adding the selector and empty states.
+- [x] T013 [US2] Add the home-page GET filter form in `QC Spot/Pages/Index.cshtml` above the “Available parking, closest first” heading, with a visible label and options All teams, Bengals, Reds, and FC Cincinnati rendered from the existing `Team` enum/display naming.
+- [x] T014 [US2] Preserve the existing all-team empty-state message and add the friendly filtered no-match message in `QC Spot/Pages/Index.cshtml` only when a valid non-null team selection has zero open spots.
+- [x] T015 [US2] Run the focused availability tests and verify the All teams/default behavior remains green after adding the selector and empty states.
 
 ---
 
@@ -69,15 +69,15 @@
 
 ### Tests first — must fail before markup implementation
 
-- [ ] T016 [US3] Add failing markup assertions in `QC Spot.Tests/Integration/ResponsivePageTests.cs` for a visible team-filter label, native select control, all required option labels, GET submission, placement before the available-parking list, and existing responsive/accessibility semantics.
-- [ ] T017 [US3] Add failing page-model/query-state assertions in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for a valid team value supplied through GET binding remaining selected when the page reloads with the same query value.
-- [ ] T018 [US3] Add a failing integration-style test in `QC Spot.Tests/Integration/TeamFilterPageTests.cs` following `OpenSpotsFeedTests`: build the seeded catalog, in-memory store, and marketplace; set `IndexModel.Team` as the query string would for `/?team=Reds`, `/?team=Bengals`, and `/?team=FcCincinnati`; call `OnGet`, create a fresh `IndexModel` with the same selection and call `OnGet` again for reload behavior, and use `Lakers` as an invalid value to verify case-insensitive valid enum values, selected state, and filtered/All teams results before implementing the page contract.
+- [x] T016 [US3] Add failing markup assertions in `QC Spot.Tests/Integration/ResponsivePageTests.cs` for a visible team-filter label, native select control, all required option labels, GET submission, placement before the available-parking list, and existing responsive/accessibility semantics.
+- [x] T017 [US3] Add failing page-model/query-state assertions in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` for a valid team value supplied through GET binding remaining selected when the page reloads with the same query value.
+- [x] T018 [US3] Add a failing integration-style test in `QC Spot.Tests/Integration/TeamFilterPageTests.cs` following `OpenSpotsFeedTests`: build the seeded catalog, in-memory store, and marketplace; set `IndexModel.Team` as the query string would for `/?team=Reds`, `/?team=Bengals`, and `/?team=FcCincinnati`; call `OnGet`, create a fresh `IndexModel` with the same selection and call `OnGet` again for reload behavior, and use `Lakers` as an invalid value to verify case-insensitive valid enum values, selected state, and filtered/All teams results before implementing the page contract.
 
 ### Implementation
 
-- [ ] T019 [US3] Update `QC Spot/Pages/Index.cshtml` to submit the selector with GET query parameter `team`, use existing responsive form classes, and render `FC Cincinnati` while binding the enum value `Team.FcCincinnati`; valid query values are exactly `Bengals`, `Reds`, and `FcCincinnati`, case-insensitively.
-- [ ] T020 [US3] Ensure `QC Spot/Pages/Index.cshtml.cs` leaves valid bound team values available to the view after `LoadPage` and safely clears/normalizes unsupported query input without exposing a validation error.
-- [ ] T021 [US3] Run the responsive markup, page query-state, and integration-style tests and manually verify the selector in Chrome DevTools device mode for a representative Pixel 7 Android profile and iPhone 14 profile without horizontal scrolling or overlapping controls.
+- [x] T019 [US3] Update `QC Spot/Pages/Index.cshtml` to submit the selector with GET query parameter `team`, use existing responsive form classes, and render `FC Cincinnati` while binding the enum value `Team.FcCincinnati`; valid query values are exactly `Bengals`, `Reds`, and `FcCincinnati`, case-insensitively.
+- [x] T020 [US3] Ensure `QC Spot/Pages/Index.cshtml.cs` leaves valid bound team values available to the view after `LoadPage` and safely clears/normalizes unsupported query input without exposing a validation error.
+- [x] T021 [US3] Run the responsive markup, page query-state, and integration-style tests and manually verify the selector in Chrome DevTools device mode for a representative Pixel 7 Android profile and iPhone 14 profile without horizontal scrolling or overlapping controls.
 
 ---
 
@@ -89,12 +89,12 @@
 
 ### Regression verification
 
-- [ ] T022 [US4] Run the regression assertions from T004 against `/OpenSpots` and confirm the parameterless marketplace call retains the same unfiltered privacy-safe projection behavior.
-- [ ] T023 [US4] Run the regression assertions from T004 for `QC Spot.Tests/Pages/IndexReservationTests.cs`, `QC Spot.Tests/Pages/IndexListingTests.cs`, and `QC Spot.Tests/Pages/IndexRatingTests.cs` to verify the filter does not change reservation, listing, or rating outcomes.
+- [x] T022 [US4] Run the regression assertions from T004 against `/OpenSpots` and confirm the parameterless marketplace call retains the same unfiltered privacy-safe projection behavior.
+- [x] T023 [US4] Run the regression assertions from T004 for `QC Spot.Tests/Pages/IndexReservationTests.cs`, `QC Spot.Tests/Pages/IndexListingTests.cs`, and `QC Spot.Tests/Pages/IndexRatingTests.cs` to verify the filter does not change reservation, listing, or rating outcomes.
 
 ### Verification
 
-- [ ] T024 [US4] Run the full `QC Spot.Tests/QC Spot.Tests.csproj` suite and confirm upcoming-game, reservation, listing, rating, and JSON feed tests pass without modifying their existing behavior.
+- [x] T024 [US4] Run the full `QC Spot.Tests/QC Spot.Tests.csproj` suite and confirm upcoming-game, reservation, listing, rating, and JSON feed tests pass without modifying their existing behavior.
 
 ---
 
@@ -102,10 +102,10 @@
 
 **Purpose**: Complete validation and review against the approved specification and constitution.
 
-- [ ] T025 Add or run a local test using `System.Diagnostics.Stopwatch` around the filtered `IndexModel.OnGet` call with the seeded catalog, in-memory store, and marketplace, and assert the elapsed time is under 3 seconds.
-- [ ] T026 Run `dotnet build QC Spot.slnx` and resolve any compilation or analyzer issues caused by the new optional marketplace signatures or page binding.
-- [ ] T027 Run the scenarios in `.specify/features/team-filter/quickstart.md`, including valid team URLs, All teams, no-match messaging, responsive markup, and unaffected feature flows.
-- [ ] T028 Review the changed implementation and tests against `.specify/memory/constitution.md`, `.specify/features/team-filter/spec.md`, and `.specify/features/team-filter/plan.md`; record any intentionally deferred risks in the implementation review.
+- [x] T025 Add or run a local test using `System.Diagnostics.Stopwatch` around the filtered `IndexModel.OnGet` call with the seeded catalog, in-memory store, and marketplace, and assert the elapsed time is under 3 seconds.
+- [x] T026 Run `dotnet build QC Spot.slnx` and resolve any compilation or analyzer issues caused by the new optional marketplace signatures or page binding.
+- [x] T027 Run the scenarios in `.specify/features/team-filter/quickstart.md`, including valid team URLs, All teams, no-match messaging, responsive markup, and unaffected feature flows.
+- [x] T028 Review the changed implementation and tests against `.specify/memory/constitution.md`, `.specify/features/team-filter/spec.md`, and `.specify/features/team-filter/plan.md`; record any intentionally deferred risks in the implementation review.
 
 ---
 

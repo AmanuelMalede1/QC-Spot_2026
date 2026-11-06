@@ -9,15 +9,23 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 {
     public IReadOnlyList<HomeGame> UpcomingGames { get; private set; } = [];
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
+    [BindProperty(SupportsGet = true)]
+    public Team? Team { get; set; }
     public IndexListingInput Listing { get; set; } = new();
     public ReservationInput Reservation { get; set; } = new();
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
 
-    public void OnGet() => LoadPage();
-
-    public IActionResult OnPostList()
+    public void OnGet()
     {
+        NormalizeTeamSelection();
+        LoadPage();
+    }
+
+    public async Task<IActionResult> OnPostList()
+    {
+        ClearOtherFormState("Listing");
+        await TryUpdateModelAsync(Listing, "Listing");
         if (!ModelState.IsValid)
         {
             LoadPage();
@@ -35,8 +43,10 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return RedirectToPage();
     }
 
-    public IActionResult OnPostReserve()
+    public async Task<IActionResult> OnPostReserve()
     {
+        ClearOtherFormState("Reservation");
+        await TryUpdateModelAsync(Reservation, "Reservation");
         if (marketplace.GetProjection(Reservation.ListingId) is null)
         {
             ModelState.AddModelError(string.Empty, "That parking spot is no longer available.");
@@ -60,8 +70,10 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return Page();
     }
 
-    public IActionResult OnPostRate()
+    public async Task<IActionResult> OnPostRate()
     {
+        ClearOtherFormState("Rating");
+        await TryUpdateModelAsync(Rating, "Rating");
         string? error = null;
         if (!ModelState.IsValid || !marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
         {
@@ -79,6 +91,30 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     private void LoadPage()
     {
         UpcomingGames = marketplace.GetUpcomingGames();
-        OpenSpots = marketplace.GetOpenSpotProjections();
+        OpenSpots = marketplace.GetOpenSpotProjections(Team);
+    }
+
+    private void NormalizeTeamSelection()
+    {
+        if (ModelState.TryGetValue(nameof(Team), out var entry) && entry.Errors.Count > 0)
+        {
+            Team = null;
+            ModelState.Remove(nameof(Team));
+        }
+    }
+
+    private void ClearOtherFormState(string activePrefix)
+    {
+        foreach (var key in ModelState.Keys
+                     .Where(key => key is "Listing" or "Reservation" or "Rating" ||
+                                   key.StartsWith("Listing.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Reservation.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Rating.", StringComparison.Ordinal))
+                     .Where(key => !key.Equals(activePrefix, StringComparison.Ordinal) &&
+                                   !key.StartsWith($"{activePrefix}.", StringComparison.Ordinal))
+                     .ToList())
+        {
+            ModelState.Remove(key);
+        }
     }
 }
