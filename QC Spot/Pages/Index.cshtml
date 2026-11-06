@@ -39,7 +39,18 @@
 </section>
 
 <section class="mb-5" aria-labelledby="spots-heading">
-    <h2 id="spots-heading" class="h3 mb-3">Available parking, closest first</h2>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
+        <h2 id="spots-heading" class="h3 mb-0">Available parking</h2>
+        <form method="get" class="d-flex align-items-center gap-2">
+            <label for="sort" class="form-label mb-0">Sort by</label>
+            <select id="sort" name="Sort" class="form-select" aria-label="Sort available parking spots">
+                <option value="@IndexModel.ClosestSort" selected="@(Model.Sort == IndexModel.ClosestSort ? "selected" : null)">Closest first</option>
+                <option value="@IndexModel.PriceLowToHighSort" selected="@(Model.Sort == IndexModel.PriceLowToHighSort ? "selected" : null)">Price low to high</option>
+                <option value="@IndexModel.PriceHighToLowSort" selected="@(Model.Sort == IndexModel.PriceHighToLowSort ? "selected" : null)">Price high to low</option>
+            </select>
+            <button class="btn btn-outline-primary" type="submit">Apply</button>
+        </form>
+    </div>
     @if (Model.OpenSpots.Count == 0)
     {
         <div class="alert alert-info">No open spots are listed yet. Check back soon.</div>
@@ -71,6 +82,7 @@
                             </p>
                             <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
                                 <input type="hidden" asp-for="Reservation.ListingId" value="@spot.Id" />
+                                <input type="hidden" asp-for="Sort" />
                                 <div class="row g-2">
                                     <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.FanName">Your name</label><input class="form-control" asp-for="Reservation.FanName" placeholder="Your name" /></div>
                                     <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.Email">Email</label><input class="form-control" asp-for="Reservation.Email" placeholder="Email" type="email" /></div>

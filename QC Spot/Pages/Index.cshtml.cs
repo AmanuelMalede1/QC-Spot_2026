@@ -7,8 +7,15 @@ namespace QC_Spot.Pages;
 
 public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 {
+    public const string ClosestSort = "closest";
+    public const string PriceLowToHighSort = "price-low-to-high";
+    public const string PriceHighToLowSort = "price-high-to-low";
+
     public IReadOnlyList<HomeGame> UpcomingGames { get; private set; } = [];
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
+    [BindProperty(SupportsGet = true)]
+    public string? Sort { get; set; } = ClosestSort;
+    public SpotSortOrder SortOrder { get; private set; } = SpotSortOrder.ClosestFirst;
     public IndexListingInput Listing { get; set; } = new();
     public ReservationInput Reservation { get; set; } = new();
     public RatingInput Rating { get; set; } = new();
@@ -79,6 +86,18 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     private void LoadPage()
     {
         UpcomingGames = marketplace.GetUpcomingGames();
-        OpenSpots = marketplace.GetOpenSpotProjections();
+        SortOrder = Sort switch
+        {
+            PriceLowToHighSort => SpotSortOrder.PriceLowToHigh,
+            PriceHighToLowSort => SpotSortOrder.PriceHighToLow,
+            _ => SpotSortOrder.ClosestFirst
+        };
+        Sort = SortOrder switch
+        {
+            SpotSortOrder.PriceLowToHigh => PriceLowToHighSort,
+            SpotSortOrder.PriceHighToLow => PriceHighToLowSort,
+            _ => ClosestSort
+        };
+        OpenSpots = marketplace.GetOpenSpotProjections(SortOrder);
     }
 }

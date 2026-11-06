@@ -42,4 +42,24 @@ public sealed class OpenSpotsFeedTests
 
         Assert.AreEqual(0, marketplace.GetOpenSpotProjections().Count);
     }
+
+    [TestMethod]
+    public void FeedRemainsClosestFirstRegardlessOfHomePageSort()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var game = catalog.GetGames()[0];
+        marketplace.TryCreateListing("Far Host", "Far St", 1, 2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Near Host", "Near St", 1, .2m, game.Id, 20m, out _);
+        var homePage = new IndexModel(marketplace) { Sort = IndexModel.PriceLowToHighSort };
+        homePage.OnGet();
+
+        var page = new OpenSpotsModel(marketplace);
+        var result = page.OnGet() as JsonResult;
+        var response = result!.Value as OpenSpotsFeedResponse;
+
+        Assert.AreEqual("Far St", homePage.OpenSpots[0].Address);
+        Assert.AreEqual("Near St", response!.Spots[0].Address);
+    }
 }

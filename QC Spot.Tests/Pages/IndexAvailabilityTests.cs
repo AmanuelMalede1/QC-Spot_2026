@@ -23,4 +23,58 @@ public sealed class IndexAvailabilityTests
         Assert.AreEqual("Near St", model.OpenSpots[0].Address);
         Assert.AreEqual(2, model.OpenCount(game.Id));
     }
+
+    [TestMethod]
+    public void HomePageSortsPriceLowToHighWithDistanceTieBreaker()
+    {
+        var model = CreateModel();
+        model.Sort = IndexModel.PriceLowToHighSort;
+        model.OnGet();
+
+        CollectionAssert.AreEqual(new[] { "Cheap Near St", "Cheap Far St", "Expensive St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
+    }
+
+    [TestMethod]
+    public void HomePageSortsPriceHighToLowWithDistanceTieBreaker()
+    {
+        var model = CreateModel();
+        model.Sort = IndexModel.PriceHighToLowSort;
+        model.OnGet();
+
+        CollectionAssert.AreEqual(new[] { "Expensive St", "Cheap Near St", "Cheap Far St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
+    }
+
+    [TestMethod]
+    public void HomePageNormalizesValidSortToServiceSortOrder()
+    {
+        var model = CreateModel();
+        model.Sort = IndexModel.PriceHighToLowSort;
+
+        model.OnGet();
+
+        Assert.AreEqual(SpotSortOrder.PriceHighToLow, model.SortOrder);
+    }
+
+    [TestMethod]
+    public void HomePageFallsBackToClosestForUnknownSort()
+    {
+        var model = CreateModel();
+        model.Sort = "not-a-sort";
+        model.OnGet();
+
+        Assert.AreEqual(IndexModel.ClosestSort, model.Sort);
+        CollectionAssert.AreEqual(new[] { "Expensive St", "Cheap Near St", "Cheap Far St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
+    }
+
+    private static IndexModel CreateModel()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var game = catalog.GetGames()[0];
+        marketplace.TryCreateListing("Cheap far", "Cheap Far St", 1, 2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Cheap near", "Cheap Near St", 1, .2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Expensive", "Expensive St", 1, .1m, game.Id, 20m, out _);
+        return new IndexModel(marketplace);
+    }
 }
