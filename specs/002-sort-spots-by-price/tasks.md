@@ -99,9 +99,9 @@
 
 **Purpose**: Validate requirements across the browser, accessibility path, documentation, and complete solution.
 
-- [ ] T020 [P] Perform the manual browser check from `specs/002-sort-spots-by-price/quickstart.md`: select each option, press Apply, confirm `sort=distance`, `sort=price-asc`, and `sort=price-desc`, verify keyboard navigation does not reload before Apply, confirm the labeled controls work without JavaScript, reload each URL, and open a copied URL for each sort.
-- [ ] T021 [P] Perform the pre-submit reservation browser check: after selecting a price order, inspect every reserve form and confirm it contains the current sort in a hidden `sort` field.
-- [ ] T022 [P] Perform the post-submit reservation browser check: submit a valid reservation after selecting a price order and confirm the returned page keeps the selected order.
+- [X] T020 [P] Perform the manual browser check from `specs/002-sort-spots-by-price/quickstart.md`: select each option, press Apply, confirm `sort=distance`, `sort=price-asc`, and `sort=price-desc`, verify keyboard navigation does not reload before Apply, confirm the labeled controls work without JavaScript, reload each URL, and open a copied URL for each sort.
+- [X] T021 [P] Perform the pre-submit reservation browser check: after selecting a price order, inspect every reserve form and confirm it contains the current sort in a hidden `sort` field.
+- [X] T022 [P] Perform the post-submit reservation browser check: submit a valid reservation after selecting a price order and confirm the returned page keeps the selected order.
 - [ ] T023 [P] Review `specs/002-sort-spots-by-price/spec.md`, `plan.md`, `data-model.md`, `quickstart.md`, and `checklists/sorting-ux.md` for consistency with the remediated task boundaries; record any deferred risk without changing the requirements artifacts.
 - [X] T024 Run `dotnet build "QC Spot.slnx"` and require a successful solution build with no compilation errors.
 - [X] T025 Run `dotnet test "QC Spot.slnx"` after T024 and require the complete MSTest suite to pass with no skipped feature tests.
