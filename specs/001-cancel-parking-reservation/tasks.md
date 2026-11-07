@@ -37,7 +37,7 @@
 > Write these tests first and confirm they fail for the missing feature before implementing cancellation.
 
 - [ ] T002 [P] [US1] Add service tests `SuccessfulCancellationRestoresSpaceCount`, `CancellationWithWrongEmailRejected`, `UnknownReservationIdRejected`, `AlreadyCanceledReservationRejectedWithoutRestoringCapacityAgain`, and `CancellationAfterGameStartRejected` in `QC Spot.Tests/Services/ReservationTests.cs`; assert rejected attempts leave reservation state and available capacity unchanged.
-- [ ] T003 [P] [US1] Add page-handler form-binding tests in `QC Spot.Tests/Pages/IndexCancellationTests.cs` proving reservation submission reads only the `Reservation` prefix and cancellation submission reads only the `Cancellation` prefix.
+- [ ] T003 [P] [US1] Add page-handler tests in `QC Spot.Tests/Pages/IndexCancellationTests.cs` proving each handler reads only its own form prefix and a successful cancellation submitted through `IndexModel` with the real `QcSpotMarketplace` and `InMemoryQcSpotStore` displays confirmation and restores exactly one space.
 
 ### Implementation for User Story 1
 
@@ -88,7 +88,7 @@
 **Purpose**: Validate the complete feature and its documented manual flow.
 
 - [ ] T015 Run `dotnet test "QC Spot.Tests/QC Spot.Tests.csproj"` and `dotnet build "QC Spot/QC Spot.csproj"`; resolve feature-related failures without refactoring unrelated code.
-- [ ] T016 Follow the manual validation steps in `specs/001-cancel-parking-reservation/quickstart.md` and confirm no confirmation ID, booking email, or license plate is added to logs.
+- [ ] T016 Follow the manual validation steps in `specs/001-cancel-parking-reservation/quickstart.md`; measure the interval from cancellation-form submission until the confirmation or friendly error becomes visible, verify it is within 2 seconds under normal service conditions, and confirm no confirmation ID, booking email, or license plate is added to logs.
 
 ## Dependencies & Execution Order
 
@@ -143,9 +143,9 @@ Within User Story 2, complete T011 before T012. Within User Story 3, complete T0
 ### MVP First (User Story 1)
 
 1. Run the existing test baseline.
-2. Write the US1 service and form-binding tests and observe their expected failures.
+2. Write the US1 service, form-binding, and successful page-handler integration tests and observe their expected failures.
 3. Implement reservation state, store/marketplace cancellation, the bound page handler, confirmation ID display, and cancel form.
-4. Validate the successful cancel, wrong-email rejection, and game-start cutoff independently.
+4. Validate the successful page-handler-to-marketplace-to-store cancellation, wrong-email rejection, and game-start cutoff independently.
 
 ### Incremental Delivery
 

@@ -22,7 +22,7 @@ Allow a fan to cancel an active reservation before its game starts using the res
 
 **Project Type**: Razor Pages web application
 
-**Performance Goals**: Cancellation result or friendly error within the spec's 2-second normal-service target; store lookup is over the current in-memory collections
+**Performance Goals**: Cancellation result or friendly error within the spec's 2-second normal-service target, measured from form submission until the message is visible; store lookup is over the current in-memory collections
 
 **Constraints**: No new packages, accounts, or unrelated refactors. Email verification uses the email already saved on the reservation. Cancellation is valid only before the associated game's start. Keep unrelated work in `Index.cshtml` and `QcSpotMarketplace.cs` minimal due to open teammate PRs touching shared files.
 
@@ -34,7 +34,7 @@ Allow a fan to cancel an active reservation before its game starts using the res
 
 - **Code Quality**: Pass. Reuse the existing marketplace/store path, naming, and error patterns; do not broaden service responsibilities or refactor unrelated code.
 - **Test-First Delivery**: Pass when implemented with focused MSTest coverage for success, incorrect email, unknown/already-canceled IDs, start-time rejection, and page-handler form binding.
-- **Integration and Regression Coverage**: Pass when the cancellation handler-to-service-to-store flow is tested and open-list/feed availability is verified after cancellation.
+- **Integration and Regression Coverage**: Pass when a page-handler test uses the real marketplace and in-memory store to submit a successful cancellation, verify confirmation, and verify restored capacity; separately verify open-list/feed availability after cancellation.
 - **Consistent User Experience**: Pass when the home page uses existing validation summary and status-message patterns, with actionable friendly feedback and accessible labeled inputs.
 - **Performance by Design**: Pass. The existing in-memory store lock protects each reservation operation; keep cancellation bounded to the requested reservation and associated listing/game.
 - **Additional Constraints**: Pass. Continue using .NET 10 / Razor Pages, framework binding and validation, and avoid logging booking email or other unnecessary personal data.
@@ -75,7 +75,7 @@ QC Spot/
 QC Spot.Tests/
 ├── Pages/
 │   ├── IndexReservationTests.cs       # Reservation handler binding regression
-│   └── IndexCancellationTests.cs      # Cancellation form binding and feedback
+│   └── IndexCancellationTests.cs      # Cancellation form, integration, and feedback tests
 └── Services/
     └── ReservationTests.cs            # Cancellation state, authorization, and capacity
 ```

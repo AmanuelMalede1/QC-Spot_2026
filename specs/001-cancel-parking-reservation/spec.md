@@ -100,7 +100,7 @@ Fans can find capacity released by a cancellation in the open spots list and JSO
 - **SC-002**: In all nonexistent, repeated, and other-fan cancellation acceptance tests, the action produces a friendly error, does not cause a crash, and does not alter availability.
 - **SC-003**: After cancellation, the open spots list and JSON feed report the same restored space count.
 - **SC-004**: Existing sorting and team filtering return their expected order and matching spots after cancellation.
-- **SC-005**: Under normal service conditions, the fan sees the cancellation result or friendly error within 2 seconds of submitting the action.
+- **SC-005**: Under normal service conditions, the fan sees the cancellation confirmation or friendly error within 2 seconds, measured from submitting the cancellation form until the message becomes visible.
 
 ## Assumptions
 
