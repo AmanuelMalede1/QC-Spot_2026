@@ -8,21 +8,29 @@
 
 **Input**: User description: "Add the ability for a fan to cancel a parking reservation they made. Right now, once a spot is reserved there is no way to undo it. A fan should be able to see their reservation and cancel it, and the canceled spot should immediately become available again for other fans to reserve, showing up in the open spots list with its space count restored. A fan should only be able to cancel their own reservation, not someone else’s. After canceling, the fan should see a confirmation message. Canceling a reservation that doesn’t exist or was already canceled should show a friendly error instead of crashing. Existing sorting and team filtering should keep working, and the JSON feed should reflect the freed-up spot."
 
+## Clarifications
+
+### Session 2026-11-07
+
+- Q: How should a fan find and verify ownership of a reservation to cancel it? → A: Enter the existing reservation confirmation ID and the booking email; require both to identify and verify the reservation.
+- Q: Until when should a fan be allowed to cancel an active parking reservation? → A: Only before the associated game starts; reject cancellation attempts made at or after its start.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Cancel My Reservation (Priority: P1)
 
-A fan can view their parking reservation and cancel an active reservation they made. After the cancellation, the fan sees a confirmation and the released spaces become available to other fans.
+A fan can use the confirmation ID and booking email to identify and verify their active parking reservation, then cancel it. After the cancellation, the fan sees a confirmation and the released spaces become available to other fans.
 
 **Why this priority**: This is the core missing capability and lets a fan undo a reservation while returning its capacity to the community.
 
-**Independent Test**: Create an active reservation for a fan, view that fan's reservations, and cancel it. Verify the fan receives confirmation and the spot's available space count is restored exactly once.
+**Independent Test**: Create an active reservation for a fan, submit its confirmation ID and booking email to cancel it, and verify the fan receives confirmation and the spot's available space count is restored exactly once.
 
 **Acceptance Scenarios**:
 
-1. **Given** a fan has an active reservation, **When** they view their reservations, **Then** they can identify that reservation and choose to cancel it.
-2. **Given** a fan has an active reservation, **When** they cancel it, **Then** the reservation is no longer active, the fan sees a confirmation, and the reserved capacity becomes available again.
-3. **Given** a fan has an active reservation, **When** a different fan attempts to cancel it, **Then** the reservation remains unchanged and the other fan is not allowed to cancel it.
+1. **Given** a fan has an active reservation, **When** they provide its confirmation ID and the email used to make it, **Then** the system identifies the reservation and verifies ownership.
+2. **Given** a fan has an active reservation for a game that has not started, **When** they cancel it using its confirmation ID and the matching booking email, **Then** the reservation is no longer active, the fan sees a confirmation, and the reserved capacity becomes available again.
+3. **Given** a fan has an active reservation, **When** someone provides its confirmation ID with a different email, **Then** the reservation remains unchanged and the cancellation is rejected.
+4. **Given** a fan has an active reservation for a game that has started, **When** they attempt to cancel it, **Then** the reservation remains unchanged and the cancellation is rejected with a friendly message.
 
 ---
 
@@ -59,6 +67,7 @@ Fans can find capacity released by a cancellation in the open spots list and JSO
 
 - A fan attempts cancellation after the reservation has already been canceled; availability must not be increased again.
 - A cancellation is submitted for a reservation belonging to another fan; it must not change that reservation or its capacity.
+- A fan attempts cancellation at or after the associated game's start; cancellation is rejected and availability remains unchanged.
 - A reservation identifier is unknown or no longer available; the fan receives a friendly error rather than an unhandled failure.
 - Open spots and the JSON feed are viewed after cancellation; both must report consistent available capacity.
 
@@ -66,20 +75,20 @@ Fans can find capacity released by a cancellation in the open spots list and JSO
 
 ### Functional Requirements
 
-- **FR-001**: The system MUST allow a fan to view the parking reservations they made.
-- **FR-002**: The system MUST allow a fan to cancel one of their active parking reservations.
-- **FR-003**: The system MUST prevent a fan from canceling a reservation made by another fan.
+- **FR-001**: The system MUST allow a fan to identify a reservation using its confirmation ID and the email address used when making the reservation.
+- **FR-002**: The system MUST allow a fan to cancel one of their active parking reservations only before the associated game starts.
+- **FR-003**: The system MUST verify that the email supplied for cancellation matches the email recorded for the reservation before allowing cancellation.
 - **FR-004**: A successful cancellation MUST release the reservation's capacity exactly once so other fans can reserve the newly available spaces.
 - **FR-005**: After a successful cancellation, the system MUST show the fan a confirmation message.
-- **FR-006**: If a cancellation is requested for a nonexistent or already canceled reservation, the system MUST show a friendly error and MUST NOT crash or change availability.
+- **FR-006**: If a cancellation is requested for a nonexistent or already canceled reservation, or at or after the associated game's start, the system MUST show a friendly error and MUST NOT crash or change availability.
 - **FR-007**: The open spots list MUST show a canceled spot with its available space count restored.
 - **FR-008**: The JSON feed MUST reflect the capacity released by a cancellation consistently with the open spots list.
 - **FR-009**: Existing sorting and team filtering for open spots MUST continue to work after a cancellation.
 
 ### Key Entities
 
-- **Fan**: A user who can view and cancel their own parking reservations.
-- **Parking reservation**: A fan's reservation of capacity at a parking spot, including whether it remains active or has been canceled.
+- **Fan**: A user who can identify and cancel their own parking reservation with its confirmation ID and booking email.
+- **Parking reservation**: A fan's reservation of capacity at a parking spot, including a unique confirmation ID, the email used to make the reservation, and whether it remains active or has been canceled.
 - **Parking spot**: A reservable location with a space count that reflects its available capacity.
 - **Open spots and JSON feed**: The user-facing availability views that communicate reservable spots and their current space counts.
 
