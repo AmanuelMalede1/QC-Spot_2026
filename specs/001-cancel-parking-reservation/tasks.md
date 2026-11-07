@@ -18,7 +18,7 @@
 
 **Purpose**: Verify the existing app and test project are ready; do not scaffold a new project or add packages.
 
-- [ ] T001 Run the existing baseline tests with `dotnet test "QC Spot.Tests/QC Spot.Tests.csproj"` and confirm the .NET 10 app/test project paths in `QC Spot/QC Spot.csproj` and `QC Spot.Tests/QC Spot.Tests.csproj`.
+- [x] T001 Run the existing baseline tests with `dotnet test "QC Spot.Tests/QC Spot.Tests.csproj"` and confirm the .NET 10 app/test project paths in `QC Spot/QC Spot.csproj` and `QC Spot.Tests/QC Spot.Tests.csproj`.
 
 ## Phase 2: Foundational
 
@@ -36,18 +36,18 @@
 
 > Write these tests first and confirm they fail for the missing feature before implementing cancellation.
 
-- [ ] T002 [P] [US1] Add service tests `SuccessfulCancellationRestoresSpaceCount`, `CancellationWithWrongEmailRejected`, `UnknownReservationIdRejected`, `AlreadyCanceledReservationRejectedWithoutRestoringCapacityAgain`, and `CancellationAfterGameStartRejected` in `QC Spot.Tests/Services/ReservationTests.cs`; assert rejected attempts leave reservation state and available capacity unchanged.
-- [ ] T003 [P] [US1] Add page-handler tests in `QC Spot.Tests/Pages/IndexCancellationTests.cs` proving each handler reads only its own form prefix and a successful cancellation submitted through `IndexModel` with the real `QcSpotMarketplace` and `InMemoryQcSpotStore` displays confirmation and restores exactly one space.
+- [x] T002 [P] [US1] Add service tests `SuccessfulCancellationRestoresSpaceCount`, `CancellationWithWrongEmailRejected`, `UnknownReservationIdRejected`, `AlreadyCanceledReservationRejectedWithoutRestoringCapacityAgain`, and `CancellationAfterGameStartRejected` in `QC Spot.Tests/Services/ReservationTests.cs`; assert rejected attempts leave reservation state and available capacity unchanged.
+- [x] T003 [P] [US1] Add page-handler tests in `QC Spot.Tests/Pages/IndexCancellationTests.cs` proving each handler reads only its own form prefix and a successful cancellation submitted through `IndexModel` with the real `QcSpotMarketplace` and `InMemoryQcSpotStore` displays confirmation and restores exactly one space.
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] Add the planned `IsCanceled` state, defaulting to `false`, to `Reservation` in `QC Spot/Models/Reservation.cs`.
-- [ ] T005 [US1] Add the cancellation operation contract to `IQcSpotStore` in `QC Spot/Services/IQcSpotStore.cs` and `IQcSpotMarketplace` in `QC Spot/Services/IQcSpotMarketplace.cs`, accepting reservation ID and booking email and returning a success result with an error on rejection.
-- [ ] T006 [US1] Implement atomic cancellation in `InMemoryQcSpotStore.TryCancel` in `QC Spot/Services/InMemoryQcSpotStore.cs`: under the existing lock, require an existing active reservation, matching trimmed email without case sensitivity, and an associated game whose start is in the future; then mark it canceled and decrement `ReservedSpaces` exactly once.
-- [ ] T007 [US1] Implement the marketplace cancellation method in `QC Spot/Services/QcSpotMarketplace.cs` by forwarding to the store and returning the store's friendly error without logging confirmation ID or booking email; limit edits to this method and required interface integration.
-- [ ] T008 [US1] Add a cancellation input model with required confirmation ID and booking email in `QC Spot/Pages/CancellationInput.cs`, following the existing page input-model validation conventions.
-- [ ] T009 [US1] Add the cancellation handler and explicitly bind only its input prefix with `TryUpdateModelAsync` in `QC Spot/Pages/Index.cshtml.cs`; update the reservation handler to bind only `Reservation` the same way, following PR #6's `ClearOtherFormState(activePrefix)` pattern only as needed and leaving unrelated handlers unchanged.
-- [ ] T010 [US1] Update `QC Spot/Pages/Index.cshtml` to display the confirmation ID after a successful reservation and add a labeled cancellation form for confirmation ID and booking email; use existing validation-summary and success-message patterns, preserving teammate filtering/sorting markup.
+- [x] T004 [US1] Add the planned `IsCanceled` state, defaulting to `false`, to `Reservation` in `QC Spot/Models/Reservation.cs`.
+- [x] T005 [US1] Add the cancellation operation contract to `IQcSpotStore` in `QC Spot/Services/IQcSpotStore.cs` and `IQcSpotMarketplace` in `QC Spot/Services/IQcSpotMarketplace.cs`, accepting reservation ID and booking email and returning a success result with an error on rejection.
+- [x] T006 [US1] Implement atomic cancellation in `InMemoryQcSpotStore.TryCancel` in `QC Spot/Services/InMemoryQcSpotStore.cs`: under the existing lock, require an existing active reservation, matching trimmed email without case sensitivity, and an associated game whose start is in the future; then mark it canceled and decrement `ReservedSpaces` exactly once.
+- [x] T007 [US1] Implement the marketplace cancellation method in `QC Spot/Services/QcSpotMarketplace.cs` by forwarding to the store and returning the store's friendly error without logging confirmation ID or booking email; limit edits to this method and required interface integration.
+- [x] T008 [US1] Add a cancellation input model with required confirmation ID and booking email in `QC Spot/Pages/CancellationInput.cs`, following the existing page input-model validation conventions.
+- [x] T009 [US1] Add the cancellation handler and explicitly bind only its input prefix with `TryUpdateModelAsync` in `QC Spot/Pages/Index.cshtml.cs`; update the reservation handler to bind only `Reservation` the same way, following PR #6's `ClearOtherFormState(activePrefix)` pattern only as needed and leaving unrelated handlers unchanged.
+- [x] T010 [US1] Update `QC Spot/Pages/Index.cshtml` to display the confirmation ID after a successful reservation and add a labeled cancellation form for confirmation ID and booking email; use existing validation-summary and success-message patterns, preserving teammate filtering/sorting markup.
 
 **Checkpoint**: A fan can complete a valid cancellation from the home page and see one restored space; existing reservation submission binds only reservation fields.
 
@@ -59,11 +59,11 @@
 
 ### Tests for User Story 2
 
-- [ ] T011 [P] [US2] Add page-handler rejection tests in `QC Spot.Tests/Pages/IndexCancellationTests.cs` for wrong email, unknown ID, already-canceled ID, and a game at/past start; assert each returns the page with friendly model feedback rather than throwing.
+- [x] T011 [P] [US2] Add page-handler rejection tests in `QC Spot.Tests/Pages/IndexCancellationTests.cs` for wrong email, unknown ID, already-canceled ID, and a game at/past start; assert each returns the page with friendly model feedback rather than throwing.
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] Ensure the cancellation handler in `QC Spot/Pages/Index.cshtml.cs` adds friendly marketplace rejection messages to ModelState and reloads home-page data; verify the existing validation summary in `QC Spot/Pages/Index.cshtml` displays them without exposing implementation details or changing reservation/listing state.
+- [x] T012 [US2] Ensure the cancellation handler in `QC Spot/Pages/Index.cshtml.cs` adds friendly marketplace rejection messages to ModelState and reloads home-page data; verify the existing validation summary in `QC Spot/Pages/Index.cshtml` displays them without exposing implementation details or changing reservation/listing state.
 
 **Checkpoint**: All invalid and repeat cancellation attempts fail safely and provide friendly user-facing feedback.
 
@@ -75,7 +75,7 @@
 
 ### Tests for User Story 3
 
-- [ ] T013 [P] [US3] Add a cancellation scenario to `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` that reserves and cancels a space, requests the existing JSON feed, and asserts the spot is present with the restored space count and unchanged response shape.
+- [x] T013 [P] [US3] Add a cancellation scenario to `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` that reserves and cancels a space, requests the existing JSON feed, and asserts the spot is present with the restored space count and unchanged response shape.
 
 ### Verification for User Story 3
 
@@ -87,7 +87,7 @@
 
 **Purpose**: Validate the complete feature and its documented manual flow.
 
-- [ ] T015 Run `dotnet test "QC Spot.Tests/QC Spot.Tests.csproj"` and `dotnet build "QC Spot/QC Spot.csproj"`; resolve feature-related failures without refactoring unrelated code.
+- [x] T015 Run `dotnet test "QC Spot.Tests/QC Spot.Tests.csproj"` and `dotnet build "QC Spot/QC Spot.csproj"`; resolve feature-related failures without refactoring unrelated code.
 - [ ] T016 Follow the manual validation steps in `specs/001-cancel-parking-reservation/quickstart.md`; measure the interval from cancellation-form submission until the confirmation or friendly error becomes visible, verify it is within 2 seconds under normal service conditions, and confirm no confirmation ID, booking email, or license plate is added to logs.
 
 ## Dependencies & Execution Order

@@ -79,6 +79,17 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
         return true;
     }
 
+    public bool TryCancel(Guid reservationId, string email, out string? error)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            error = "Enter the email address used to make the reservation.";
+            return false;
+        }
+
+        return _store.TryCancel(reservationId, email, out error);
+    }
+
     public bool TryRate(Guid reservationId, int stars, out string? error) => _store.TryAddRating(reservationId, stars, out error);
     public IReadOnlyList<Reservation> GetReservations() => _store.Reservations;
 

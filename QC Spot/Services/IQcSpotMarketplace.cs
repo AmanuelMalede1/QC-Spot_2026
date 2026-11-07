@@ -9,6 +9,7 @@ public interface IQcSpotMarketplace
     IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections();
     bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error);
     bool TryReserve(Guid listingId, string fanName, string email, string licensePlate, out Reservation? reservation, out string? error);
+    bool TryCancel(Guid reservationId, string email, out string? error);
     bool TryRate(Guid reservationId, int stars, out string? error);
     PublicSpotProjection? GetProjection(Guid listingId);
     IReadOnlyList<Reservation> GetReservations();

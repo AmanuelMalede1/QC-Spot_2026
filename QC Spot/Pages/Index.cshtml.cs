@@ -11,6 +11,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
     public IndexListingInput Listing { get; set; } = new();
     public ReservationInput Reservation { get; set; } = new();
+    public CancellationInput Cancellation { get; set; } = new();
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
 
@@ -35,8 +36,14 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return RedirectToPage();
     }
 
-    public IActionResult OnPostReserve()
+    public async Task<IActionResult> OnPostReserve()
     {
+        ClearOtherFormState("Reservation");
+        await TryUpdateModelAsync(Reservation, "Reservation");
+        if (Reservation.ListingId == Guid.Empty)
+        {
+            ModelState.AddModelError("Reservation.ListingId", "Choose a parking spot.");
+        }
         if (marketplace.GetProjection(Reservation.ListingId) is null)
         {
             ModelState.AddModelError(string.Empty, "That parking spot is no longer available.");
@@ -56,6 +63,32 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
         ConfirmedReservation = reservation;
         TempData["Success"] = "Your parking spot is reserved. Save your confirmation details for rating after the game.";
+        LoadPage();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCancel()
+    {
+        ClearOtherFormState("Cancellation");
+        await TryUpdateModelAsync(Cancellation, "Cancellation");
+        if (Cancellation.ReservationId == Guid.Empty)
+        {
+            ModelState.AddModelError("Cancellation.ReservationId", "Enter your reservation confirmation ID.");
+        }
+        if (!ModelState.IsValid)
+        {
+            LoadPage();
+            return Page();
+        }
+
+        if (!marketplace.TryCancel(Cancellation.ReservationId, Cancellation.Email, out var error))
+        {
+            ModelState.AddModelError(string.Empty, error!);
+            LoadPage();
+            return Page();
+        }
+
+        TempData["Success"] = "Your parking reservation has been canceled.";
         LoadPage();
         return Page();
     }
@@ -80,5 +113,19 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     {
         UpcomingGames = marketplace.GetUpcomingGames();
         OpenSpots = marketplace.GetOpenSpotProjections();
+    }
+
+    private void ClearOtherFormState(string activePrefix)
+    {
+        foreach (var key in ModelState.Keys
+                     .Where(key => key is "Reservation" or "Cancellation" ||
+                                   key.StartsWith("Reservation.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Cancellation.", StringComparison.Ordinal))
+                     .Where(key => !key.Equals(activePrefix, StringComparison.Ordinal) &&
+                                   !key.StartsWith($"{activePrefix}.", StringComparison.Ordinal))
+                     .ToList())
+        {
+            ModelState.Remove(key);
+        }
     }
 }
