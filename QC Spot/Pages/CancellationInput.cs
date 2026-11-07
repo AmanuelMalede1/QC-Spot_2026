@@ -6,7 +6,7 @@ public sealed class CancellationInput
 {
     [Required]
     [Display(Name = "Reservation confirmation ID")]
-    public Guid ReservationId { get; set; }
+    public Guid? ReservationId { get; set; }
 
     [Required, EmailAddress, StringLength(200)]
     [Display(Name = "Booking email")]

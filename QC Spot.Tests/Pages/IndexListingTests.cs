@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Primitives;
 using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
@@ -24,6 +26,44 @@ public sealed class IndexListingTests
         model.ModelState.AddModelError("Listing.TotalSpaces", "Required");
         model.OnPostList();
         Assert.AreEqual(0, model.OpenSpots.Count);
+    }
+
+    [TestMethod]
+    public async Task ListingHandlerBindsOnlyListingFormAndCreatesListing()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var gameId = catalog.GetGames()[0].Id;
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "2",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = gameId.ToString(),
+            ["Listing.PricePerSpot"] = "25",
+            ["Reservation.ListingId"] = "not-a-guid",
+            ["Reservation.Email"] = "not-an-email",
+            ["Cancellation.ReservationId"] = "not-a-guid",
+            ["Cancellation.Email"] = "not-an-email"
+        });
+
+        var result = await model.OnPostList();
+
+        Assert.IsInstanceOfType<RedirectToPageResult>(result);
+        var listing = marketplace.GetOpenListings().Single();
+        Assert.AreEqual("Host", listing.HomeownerName);
+        Assert.AreEqual("123 Main St", listing.Address);
+        Assert.AreEqual(2, listing.TotalSpaces);
+        Assert.AreEqual(gameId, listing.HomeGameId);
+        Assert.IsTrue(model.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void CancellationConfirmationIdIsBlankByDefault()
+    {
+        Assert.IsNull(new CancellationInput().ReservationId);
     }
 
     private static IndexModel CreateModel()

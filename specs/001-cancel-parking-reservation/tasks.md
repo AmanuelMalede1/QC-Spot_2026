@@ -89,6 +89,8 @@
 
 - [x] T015 Run `dotnet test "QC Spot.Tests/QC Spot.Tests.csproj"` and `dotnet build "QC Spot/QC Spot.csproj"`; resolve feature-related failures without refactoring unrelated code.
 - [ ] T016 Follow the manual validation steps in `specs/001-cancel-parking-reservation/quickstart.md`; measure the interval from cancellation-form submission until the confirmation or friendly error becomes visible, verify it is within 2 seconds under normal service conditions, and confirm no confirmation ID, booking email, or license plate is added to logs.
+- [x] T017 Add a page-handler regression test in `QC Spot.Tests/Pages/IndexListingTests.cs` proving posted listing values create a listing while malformed values from reservation and cancellation forms are ignored; update `OnPostList` in `QC Spot/Pages/Index.cshtml.cs` to bind only the `Listing` prefix with `TryUpdateModelAsync`.
+- [x] T018 Add a regression test in `QC Spot.Tests/Pages/IndexListingTests.cs` proving the cancellation confirmation ID is empty by default; make `Cancellation.ReservationId` nullable in `QC Spot/Pages/CancellationInput.cs` and preserve required-field validation in `QC Spot/Pages/Index.cshtml.cs`.
 
 ## Dependencies & Execution Order
 

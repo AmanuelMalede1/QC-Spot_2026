@@ -17,8 +17,10 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
     public void OnGet() => LoadPage();
 
-    public IActionResult OnPostList()
+    public async Task<IActionResult> OnPostList()
     {
+        ClearOtherFormState("Listing");
+        await TryUpdateModelAsync(Listing, "Listing");
         if (!ModelState.IsValid)
         {
             LoadPage();
@@ -71,9 +73,12 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     {
         ClearOtherFormState("Cancellation");
         await TryUpdateModelAsync(Cancellation, "Cancellation");
-        if (Cancellation.ReservationId == Guid.Empty)
+        var reservationId = Cancellation.ReservationId;
+        if (reservationId is null)
         {
             ModelState.AddModelError("Cancellation.ReservationId", "Enter your reservation confirmation ID.");
+            LoadPage();
+            return Page();
         }
         if (!ModelState.IsValid)
         {
@@ -81,7 +86,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
             return Page();
         }
 
-        if (!marketplace.TryCancel(Cancellation.ReservationId, Cancellation.Email, out var error))
+        if (!marketplace.TryCancel(reservationId.Value, Cancellation.Email, out var error))
         {
             ModelState.AddModelError(string.Empty, error!);
             LoadPage();
@@ -118,9 +123,10 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     private void ClearOtherFormState(string activePrefix)
     {
         foreach (var key in ModelState.Keys
-                     .Where(key => key is "Reservation" or "Cancellation" ||
+                     .Where(key => key is "Reservation" or "Cancellation" or "Listing" ||
                                    key.StartsWith("Reservation.", StringComparison.Ordinal) ||
-                                   key.StartsWith("Cancellation.", StringComparison.Ordinal))
+                                   key.StartsWith("Cancellation.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Listing.", StringComparison.Ordinal))
                      .Where(key => !key.Equals(activePrefix, StringComparison.Ordinal) &&
                                    !key.StartsWith($"{activePrefix}.", StringComparison.Ordinal))
                      .ToList())
