@@ -43,10 +43,10 @@
         <h2 id="spots-heading" class="h3 mb-0">Available parking</h2>
         <form method="get" class="d-flex align-items-center gap-2">
             <label for="sort" class="form-label mb-0">Sort by</label>
-            <select id="sort" name="sort" class="form-select">
-                <option value="@IndexModel.ClosestSort" selected="@(Model.Sort == IndexModel.ClosestSort ? "selected" : null)">Closest first</option>
-                <option value="@IndexModel.PriceLowToHighSort" selected="@(Model.Sort == IndexModel.PriceLowToHighSort ? "selected" : null)">Price low to high</option>
-                <option value="@IndexModel.PriceHighToLowSort" selected="@(Model.Sort == IndexModel.PriceHighToLowSort ? "selected" : null)">Price high to low</option>
+            <select asp-for="Sort" id="sort" name="sort" class="form-select">
+                <option value="@IndexModel.ClosestSort">Closest first</option>
+                <option value="@IndexModel.PriceLowToHighSort">Price low to high</option>
+                <option value="@IndexModel.PriceHighToLowSort">Price high to low</option>
             </select>
             <button class="btn btn-outline-primary" type="submit">Apply</button>
         </form>
@@ -103,6 +103,7 @@
     <h2 id="list-heading" class="h3">Have a spot to share?</h2>
     <p>List your driveway or yard space for an upcoming home game.</p>
     <form method="post" asp-page-handler="List">
+        <input type="hidden" name="sort" value="@Model.Sort" />
         <div class="row g-3">
             <div class="col-12 col-md-6"><label asp-for="Listing.HomeownerName" class="form-label"></label><input asp-for="Listing.HomeownerName" class="form-control" /><span asp-validation-for="Listing.HomeownerName" class="text-danger"></span></div>
             <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
@@ -119,6 +120,7 @@
     <h2 id="rate-heading" class="h3">Rate a spot after your game</h2>
     <p class="text-secondary">Use your reservation confirmation after the game to leave one rating from 1 to 5 stars.</p>
     <form method="post" asp-page-handler="Rate" class="row g-3 align-items-end">
+        <input type="hidden" name="sort" value="@Model.Sort" />
         <div class="col-12 col-md-6"><label asp-for="Rating.ReservationId" class="form-label">Reservation confirmation</label><input asp-for="Rating.ReservationId" class="form-control" placeholder="Confirmation ID" /></div>
         <div class="col-6 col-md-3"><label asp-for="Rating.Stars" class="form-label">Stars (1–5)</label><input asp-for="Rating.Stars" class="form-control" min="1" max="5" /></div>
         <div class="col-6 col-md-3"><button class="btn btn-outline-dark w-100" type="submit">Submit rating</button></div>

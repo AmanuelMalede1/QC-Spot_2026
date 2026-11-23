@@ -41,6 +41,31 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
+    [DataRow("price-asc", "price-asc")]
+    [DataRow("price-desc", "price-desc")]
+    [DataRow("banana", "distance")]
+    [DataRow(null, "distance")]
+    public void ListingRedirectKeepsSelectedSort(string? postedSort, string expectedSort)
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
+        model.TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider());
+        model.Sort = postedSort;
+        model.Listing.HomeownerName = "Host";
+        model.Listing.Address = "123 Main St";
+        model.Listing.TotalSpaces = 1;
+        model.Listing.WalkingDistance = .5m;
+        model.Listing.GameId = catalog.GetGames()[0].Id;
+        model.Listing.PricePerSpot = 20m;
+
+        var result = model.OnPostList() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
+    }
+
+    [TestMethod]
     public void InvalidListingDoesNotCreateListing()
     {
         var model = CreateModel();
