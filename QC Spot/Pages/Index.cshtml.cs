@@ -7,8 +7,23 @@ namespace QC_Spot.Pages;
 
 public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 {
+    public const string ClosestSort = "distance";
+    public const string PriceLowToHighSort = "price-asc";
+    public const string PriceHighToLowSort = "price-desc";
+
+    // Single source of truth for the sort query values and the enum they map to.
+    private static readonly IReadOnlyDictionary<string, SpotSortOrder> SortOptions = new Dictionary<string, SpotSortOrder>
+    {
+        [ClosestSort] = SpotSortOrder.ClosestFirst,
+        [PriceLowToHighSort] = SpotSortOrder.PriceLowToHigh,
+        [PriceHighToLowSort] = SpotSortOrder.PriceHighToLow
+    };
+
     public IReadOnlyList<HomeGame> UpcomingGames { get; private set; } = [];
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
+    [BindProperty(SupportsGet = true)]
+    public string? Sort { get; set; } = ClosestSort;
+    public SpotSortOrder SortOrder { get; private set; } = SpotSortOrder.ClosestFirst;
     public IndexListingInput Listing { get; set; } = new();
     public ReservationInput Reservation { get; set; } = new();
     public CancellationInput Cancellation { get; set; } = new();
@@ -35,7 +50,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         }
 
         TempData["Success"] = "Your parking spot is now listed.";
-        return RedirectToPage();
+        return RedirectWithSort();
     }
 
     public async Task<IActionResult> OnPostReserve()
@@ -98,8 +113,10 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return Page();
     }
 
-    public IActionResult OnPostRate()
+    public async Task<IActionResult> OnPostRate()
     {
+        ClearOtherFormState("Rating");
+        await TryUpdateModelAsync(Rating, "Rating");
         string? error = null;
         if (!ModelState.IsValid || !marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
         {
@@ -109,7 +126,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         }
 
         TempData["Success"] = "Thanks for rating this parking spot.";
-        return RedirectToPage();
+        return RedirectWithSort();
     }
 
     public int OpenCount(Guid gameId) => OpenSpots.Where(spot => spot.Game.Id == gameId).Sum(spot => spot.AvailableSpaces);
@@ -117,16 +134,36 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     private void LoadPage()
     {
         UpcomingGames = marketplace.GetUpcomingGames();
-        OpenSpots = marketplace.GetOpenSpotProjections();
+        ApplySort();
+        OpenSpots = marketplace.GetOpenSpotProjections(SortOrder);
+    }
+
+    // Turns the sort query value into the enum; missing or unknown values fall back to closest first,
+    // and Sort is rewritten to the canonical value so the dropdown and hidden fields stay consistent.
+    private void ApplySort()
+    {
+        SortOrder = Sort is not null && SortOptions.TryGetValue(Sort, out var order) ? order : SpotSortOrder.ClosestFirst;
+        Sort = SortOptions.First(option => option.Value == SortOrder).Key;
+        // The select tag helper prefers the raw posted value in ModelState (e.g. "banana"),
+        // so drop it and let the dropdown use the normalized Sort.
+        ModelState.Remove(nameof(Sort));
+    }
+
+    // Post/Redirect/Get that keeps the fan's chosen sort in the URL.
+    private RedirectToPageResult RedirectWithSort()
+    {
+        ApplySort();
+        return RedirectToPage(new { sort = Sort });
     }
 
     private void ClearOtherFormState(string activePrefix)
     {
         foreach (var key in ModelState.Keys
-                     .Where(key => key is "Reservation" or "Cancellation" or "Listing" ||
+                     .Where(key => key is "Reservation" or "Cancellation" or "Listing" or "Rating" ||
                                    key.StartsWith("Reservation.", StringComparison.Ordinal) ||
                                    key.StartsWith("Cancellation.", StringComparison.Ordinal) ||
-                                   key.StartsWith("Listing.", StringComparison.Ordinal))
+                                   key.StartsWith("Listing.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Rating.", StringComparison.Ordinal))
                      .Where(key => !key.Equals(activePrefix, StringComparison.Ordinal) &&
                                    !key.StartsWith($"{activePrefix}.", StringComparison.Ordinal))
                      .ToList())

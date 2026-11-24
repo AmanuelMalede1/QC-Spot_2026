@@ -25,6 +25,18 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
 
     public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections() => GetOpenListings().Select(ToProjection).ToList();
 
+    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(SpotSortOrder sortOrder)
+    {
+        var spots = GetOpenSpotProjections();
+
+        return sortOrder switch
+        {
+            SpotSortOrder.PriceLowToHigh => spots.OrderBy(spot => spot.PricePerSpot).ThenBy(spot => spot.WalkingDistance).ThenBy(spot => spot.Game.Start).ThenBy(spot => spot.Id).ToList(),
+            SpotSortOrder.PriceHighToLow => spots.OrderByDescending(spot => spot.PricePerSpot).ThenBy(spot => spot.WalkingDistance).ThenBy(spot => spot.Game.Start).ThenBy(spot => spot.Id).ToList(),
+            _ => spots
+        };
+    }
+
     public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error)
     {
         if (string.IsNullOrWhiteSpace(homeownerName) || string.IsNullOrWhiteSpace(address) || totalSpaces <= 0 || walkingDistance < 0 || price < 0 || decimal.Round(price, 2) != price)

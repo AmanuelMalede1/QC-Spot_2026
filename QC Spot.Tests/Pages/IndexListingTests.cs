@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Primitives;
 using QC_Spot.Models;
 using QC_Spot.Pages;
@@ -20,11 +22,74 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
-    public void InvalidListingDoesNotCreateListing()
+    public async Task ListingPostIgnoresValidationErrorsFromOtherForms()
     {
-        var model = CreateModel();
-        model.ModelState.AddModelError("Listing.TotalSpaces", "Required");
-        model.OnPostList();
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "1",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20",
+            ["Rating.Stars"] = "Invalid",
+            ["Reservation.Email"] = "Invalid",
+            ["sort"] = "distance"
+        });
+
+        var result = await model.OnPostList();
+
+        Assert.IsInstanceOfType(result, typeof(Microsoft.AspNetCore.Mvc.RedirectToPageResult));
+    }
+
+    [TestMethod]
+    [DataRow("price-asc", "price-asc")]
+    [DataRow("price-desc", "price-desc")]
+    [DataRow("banana", "distance")]
+    [DataRow(null, "distance")]
+    public async Task ListingRedirectKeepsSelectedSort(string? postedSort, string expectedSort)
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var values = new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "1",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20"
+        };
+        if (postedSort is not null) values["sort"] = postedSort;
+        var model = IndexCancellationTests.CreatePageModel(marketplace, values);
+        model.Sort = postedSort;
+
+        var result = await model.OnPostList() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
+    }
+
+    [TestMethod]
+    public async Task InvalidListingDoesNotCreateListing()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "Invalid",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20"
+        });
+        await model.OnPostList();
         Assert.AreEqual(0, model.OpenSpots.Count);
     }
 
@@ -71,5 +136,14 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         return new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
+    }
+
+    private sealed class TestTempDataProvider : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values)
+        {
+        }
     }
 }
