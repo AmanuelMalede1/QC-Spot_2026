@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.Primitives;
 using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
@@ -20,22 +22,25 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
-    public void ListingPostIgnoresValidationErrorsFromOtherForms()
+    public async Task ListingPostIgnoresValidationErrorsFromOtherForms()
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
-        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
-        model.TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider());
-        model.Listing.HomeownerName = "Host";
-        model.Listing.Address = "123 Main St";
-        model.Listing.TotalSpaces = 1;
-        model.Listing.WalkingDistance = .5m;
-        model.Listing.GameId = catalog.GetGames()[0].Id;
-        model.Listing.PricePerSpot = 20m;
-        model.ModelState.AddModelError("Rating.Stars", "Invalid rating");
-        model.ModelState.AddModelError("Reservation.Email", "Invalid email");
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "1",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20",
+            ["Rating.Stars"] = "Invalid",
+            ["Reservation.Email"] = "Invalid",
+            ["sort"] = "distance"
+        });
 
-        var result = model.OnPostList();
+        var result = await model.OnPostListAsync();
 
         Assert.IsInstanceOfType(result, typeof(Microsoft.AspNetCore.Mvc.RedirectToPageResult));
     }
@@ -45,33 +50,85 @@ public sealed class IndexListingTests
     [DataRow("price-desc", "price-desc")]
     [DataRow("banana", "distance")]
     [DataRow(null, "distance")]
-    public void ListingRedirectKeepsSelectedSort(string? postedSort, string expectedSort)
+    public async Task ListingRedirectKeepsSelectedSort(string? postedSort, string expectedSort)
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
-        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
-        model.TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider());
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var values = new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "1",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20"
+        };
+        if (postedSort is not null) values["sort"] = postedSort;
+        var model = IndexCancellationTests.CreatePageModel(marketplace, values);
         model.Sort = postedSort;
-        model.Listing.HomeownerName = "Host";
-        model.Listing.Address = "123 Main St";
-        model.Listing.TotalSpaces = 1;
-        model.Listing.WalkingDistance = .5m;
-        model.Listing.GameId = catalog.GetGames()[0].Id;
-        model.Listing.PricePerSpot = 20m;
 
-        var result = model.OnPostList() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
+        var result = await model.OnPostListAsync() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
 
         Assert.IsNotNull(result);
         Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
     }
 
     [TestMethod]
-    public void InvalidListingDoesNotCreateListing()
+    public async Task InvalidListingDoesNotCreateListing()
     {
-        var model = CreateModel();
-        model.ModelState.AddModelError("Listing.TotalSpaces", "Required");
-        model.OnPostList();
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "Invalid",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20"
+        });
+        await model.OnPostListAsync();
         Assert.AreEqual(0, model.OpenSpots.Count);
+    }
+
+    [TestMethod]
+    public async Task ListingHandlerBindsOnlyListingFormAndCreatesListing()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var gameId = catalog.GetGames()[0].Id;
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "2",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = gameId.ToString(),
+            ["Listing.PricePerSpot"] = "25",
+            ["Reservation.ListingId"] = "not-a-guid",
+            ["Reservation.Email"] = "not-an-email",
+            ["Cancellation.ReservationId"] = "not-a-guid",
+            ["Cancellation.Email"] = "not-an-email"
+        });
+
+        var result = await model.OnPostListAsync();
+
+        Assert.IsInstanceOfType<RedirectToPageResult>(result);
+        var listing = marketplace.GetOpenListings().Single();
+        Assert.AreEqual("Host", listing.HomeownerName);
+        Assert.AreEqual("123 Main St", listing.Address);
+        Assert.AreEqual(2, listing.TotalSpaces);
+        Assert.AreEqual(gameId, listing.HomeGameId);
+        Assert.IsTrue(model.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void CancellationConfirmationIdIsBlankByDefault()
+    {
+        Assert.IsNull(new CancellationInput().ReservationId);
     }
 
     private static IndexModel CreateModel()

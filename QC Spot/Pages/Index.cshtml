@@ -15,6 +15,13 @@
     <div class="alert alert-success" role="status">@success</div>
 }
 
+@if (Model.ConfirmedReservation is not null)
+{
+    <div class="alert alert-info" role="status">
+        Save your reservation confirmation ID: <code>@Model.ConfirmedReservation.Id</code>
+    </div>
+}
+
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
 <section class="mb-5" aria-labelledby="games-heading">
@@ -97,6 +104,26 @@
             }
         </div>
     }
+</section>
+
+<section class="border rounded-4 p-4 mb-5" aria-labelledby="cancel-heading">
+    <h2 id="cancel-heading" class="h3">Cancel a parking reservation</h2>
+    <p class="text-secondary">Enter the confirmation ID and email address used when you made the reservation.</p>
+    <form method="post" asp-page-handler="Cancel" class="row g-3 align-items-end">
+        <div class="col-12 col-md-5">
+            <label asp-for="Cancellation.ReservationId" class="form-label"></label>
+            <input asp-for="Cancellation.ReservationId" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Cancellation.ReservationId" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-md-5">
+            <label asp-for="Cancellation.Email" class="form-label"></label>
+            <input asp-for="Cancellation.Email" class="form-control" type="email" autocomplete="email" />
+            <span asp-validation-for="Cancellation.Email" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-md-2">
+            <button class="btn btn-outline-danger w-100" type="submit">Cancel reservation</button>
+        </div>
+    </form>
 </section>
 
 <section class="listing-panel rounded-4 p-4 mb-5" aria-labelledby="list-heading">

@@ -24,19 +24,18 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     [BindProperty(SupportsGet = true)]
     public string? Sort { get; set; } = ClosestSort;
     public SpotSortOrder SortOrder { get; private set; } = SpotSortOrder.ClosestFirst;
-    [BindProperty]
     public IndexListingInput Listing { get; set; } = new();
-    [BindProperty]
     public ReservationInput Reservation { get; set; } = new();
-    [BindProperty]
+    public CancellationInput Cancellation { get; set; } = new();
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
 
     public void OnGet() => LoadPage();
 
-    public IActionResult OnPostList()
+    public async Task<IActionResult> OnPostListAsync()
     {
-        RemoveModelStateForOtherForms("Listing");
+        ClearOtherFormState("Listing");
+        await TryUpdateModelAsync(Listing, "Listing");
         if (!ModelState.IsValid)
         {
             LoadPage();
@@ -54,9 +53,14 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return RedirectWithSort();
     }
 
-    public IActionResult OnPostReserve()
+    public async Task<IActionResult> OnPostReserveAsync()
     {
-        RemoveModelStateForOtherForms("Reservation");
+        ClearOtherFormState("Reservation");
+        await TryUpdateModelAsync(Reservation, "Reservation");
+        if (Reservation.ListingId == Guid.Empty)
+        {
+            ModelState.AddModelError("Reservation.ListingId", "Choose a parking spot.");
+        }
         if (marketplace.GetProjection(Reservation.ListingId) is null)
         {
             ModelState.AddModelError(string.Empty, "That parking spot is no longer available.");
@@ -80,9 +84,32 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return Page();
     }
 
-    public IActionResult OnPostRate()
+    public async Task<IActionResult> OnPostCancelAsync()
     {
-        RemoveModelStateForOtherForms("Rating");
+        ClearOtherFormState("Cancellation");
+        await TryUpdateModelAsync(Cancellation, "Cancellation");
+        if (!ModelState.IsValid)
+        {
+            LoadPage();
+            return Page();
+        }
+
+        var reservationId = Cancellation.ReservationId!.Value;
+        if (!marketplace.TryCancel(reservationId, Cancellation.Email, out var error))
+        {
+            ModelState.AddModelError(string.Empty, error!);
+            LoadPage();
+            return Page();
+        }
+
+        TempData["Success"] = "Your parking reservation has been canceled.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRateAsync()
+    {
+        ClearOtherFormState("Rating");
+        await TryUpdateModelAsync(Rating, "Rating");
         string? error = null;
         if (!ModelState.IsValid || !marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
         {
@@ -122,9 +149,17 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return RedirectToPage(new { sort = Sort });
     }
 
-    private void RemoveModelStateForOtherForms(string formPrefix)
+    private void ClearOtherFormState(string activePrefix)
     {
-        foreach (var key in ModelState.Keys.Where(key => !key.StartsWith($"{formPrefix}.", StringComparison.Ordinal)))
+        foreach (var key in ModelState.Keys
+                     .Where(key => key is "Reservation" or "Cancellation" or "Listing" or "Rating" ||
+                                   key.StartsWith("Reservation.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Cancellation.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Listing.", StringComparison.Ordinal) ||
+                                   key.StartsWith("Rating.", StringComparison.Ordinal))
+                     .Where(key => !key.Equals(activePrefix, StringComparison.Ordinal) &&
+                                   !key.StartsWith($"{activePrefix}.", StringComparison.Ordinal))
+                     .ToList())
         {
             ModelState.Remove(key);
         }
