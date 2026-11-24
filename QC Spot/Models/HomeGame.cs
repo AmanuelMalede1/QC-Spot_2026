@@ -14,9 +14,15 @@ public sealed class HomeGame
     public DateTimeOffset Start { get; set; }
     public string Stadium { get; init; } = "Paycor Stadium";
     public bool IsCompleted => Start <= DateTimeOffset.Now;
-    public string DisplayTeam => Team switch
+    public string DisplayTeam => Team.DisplayName();
+}
+
+public static class TeamExtensions
+{
+    // Single source of truth for how each team is shown to fans.
+    public static string DisplayName(this Team team) => team switch
     {
         Team.FcCincinnati => "FC Cincinnati",
-        _ => Team.ToString()
+        _ => team.ToString()
     };
 }

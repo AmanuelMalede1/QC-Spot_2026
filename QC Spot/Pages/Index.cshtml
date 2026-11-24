@@ -15,6 +15,13 @@
     <div class="alert alert-success" role="status">@success</div>
 }
 
+@if (Model.ConfirmedReservation is not null)
+{
+    <div class="alert alert-info" role="status">
+        Save your reservation confirmation ID: <code>@Model.ConfirmedReservation.Id</code>
+    </div>
+}
+
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
 <section class="mb-5" aria-labelledby="games-heading">
@@ -39,33 +46,30 @@
 </section>
 
 <section class="mb-5" aria-labelledby="spots-heading">
-    <form method="get" class="mb-4">
-        <div class="row g-2 align-items-end">
-            <div class="col-12 col-sm-8">
-                <label asp-for="Team" class="form-label">Team filter</label>
-                <select asp-for="Team" class="form-select">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
+        <h2 id="spots-heading" class="h3 mb-0">Available parking</h2>
+        @* One GET form for both choices, so filtering never resets the sort and sorting never resets the filter. *@
+        <form method="get" role="search" aria-label="Filter and sort parking" class="d-flex flex-column flex-sm-row align-items-sm-end gap-2">
+            <div>
+                <label for="team" class="form-label mb-1">Team</label>
+                <select asp-for="TeamQuery" asp-items="Model.TeamOptions" id="team" name="team" class="form-select">
                     <option value="">All teams</option>
-                    <option value="Bengals">Bengals</option>
-                    <option value="Reds">Reds</option>
-                    <option value="FcCincinnati">FC Cincinnati</option>
                 </select>
             </div>
-            <div class="col-12 col-sm-4">
-                <button type="submit" class="btn btn-primary">Filter</button>
+            <div>
+                <label for="sort" class="form-label mb-1">Sort by</label>
+                <select asp-for="Sort" id="sort" name="sort" class="form-select">
+                    <option value="@IndexModel.ClosestSort">Closest first</option>
+                    <option value="@IndexModel.PriceLowToHighSort">Price low to high</option>
+                    <option value="@IndexModel.PriceHighToLowSort">Price high to low</option>
+                </select>
             </div>
-        </div>
-    </form>
-    <h2 id="spots-heading" class="h3 mb-3">Available parking, closest first</h2>
+            <button class="btn btn-outline-primary" type="submit">Apply</button>
+        </form>
+    </div>
     @if (Model.OpenSpots.Count == 0)
     {
-        @if (Model.Team is not null)
-        {
-            <div class="alert alert-info">No open spots for this team yet.</div>
-        }
-        else
-        {
-            <div class="alert alert-info">No open spots are listed yet. Check back soon.</div>
-        }
+        <div class="alert alert-info" role="status">@Model.EmptySpotsMessage</div>
     }
     else
     {
@@ -94,6 +98,8 @@
                             </p>
                             <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
                                 <input type="hidden" asp-for="Reservation.ListingId" value="@spot.Id" />
+                                <input type="hidden" name="sort" value="@Model.Sort" />
+                                <input type="hidden" name="team" value="@Model.TeamQuery" />
                                 <div class="row g-2">
                                     <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.FanName">Your name</label><input class="form-control" asp-for="Reservation.FanName" placeholder="Your name" /></div>
                                     <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.Email">Email</label><input class="form-control" asp-for="Reservation.Email" placeholder="Email" type="email" /></div>
@@ -110,10 +116,34 @@
     }
 </section>
 
+<section class="border rounded-4 p-4 mb-5" aria-labelledby="cancel-heading">
+    <h2 id="cancel-heading" class="h3">Cancel a parking reservation</h2>
+    <p class="text-secondary">Enter the confirmation ID and email address used when you made the reservation.</p>
+    <form method="post" asp-page-handler="Cancel" class="row g-3 align-items-end">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="team" value="@Model.TeamQuery" />
+        <div class="col-12 col-md-5">
+            <label asp-for="Cancellation.ReservationId" class="form-label"></label>
+            <input asp-for="Cancellation.ReservationId" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Cancellation.ReservationId" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-md-5">
+            <label asp-for="Cancellation.Email" class="form-label"></label>
+            <input asp-for="Cancellation.Email" class="form-control" type="email" autocomplete="email" />
+            <span asp-validation-for="Cancellation.Email" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-md-2">
+            <button class="btn btn-outline-danger w-100" type="submit">Cancel reservation</button>
+        </div>
+    </form>
+</section>
+
 <section class="listing-panel rounded-4 p-4 mb-5" aria-labelledby="list-heading">
     <h2 id="list-heading" class="h3">Have a spot to share?</h2>
     <p>List your driveway or yard space for an upcoming home game.</p>
     <form method="post" asp-page-handler="List">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="team" value="@Model.TeamQuery" />
         <div class="row g-3">
             <div class="col-12 col-md-6"><label asp-for="Listing.HomeownerName" class="form-label"></label><input asp-for="Listing.HomeownerName" class="form-control" /><span asp-validation-for="Listing.HomeownerName" class="text-danger"></span></div>
             <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
@@ -130,11 +160,13 @@
     <h2 id="rate-heading" class="h3">Rate a spot after your game</h2>
     <p class="text-secondary">Use your reservation confirmation after the game to leave one rating from 1 to 5 stars.</p>
     <form method="post" asp-page-handler="Rate" class="row g-3 align-items-end">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="team" value="@Model.TeamQuery" />
         <div class="col-12 col-md-6"><label asp-for="Rating.ReservationId" class="form-label">Reservation confirmation</label><input asp-for="Rating.ReservationId" class="form-control" placeholder="Confirmation ID" /></div>
         <div class="col-6 col-md-3"><label asp-for="Rating.Stars" class="form-label">Stars (1–5)</label><input asp-for="Rating.Stars" class="form-control" min="1" max="5" /></div>
         <div class="col-6 col-md-3"><button class="btn btn-outline-dark w-100" type="submit">Submit rating</button></div>
     </form>
-</div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

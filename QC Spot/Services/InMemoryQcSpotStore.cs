@@ -48,6 +48,40 @@ public sealed class InMemoryQcSpotStore : IQcSpotStore
         }
     }
 
+    public bool TryCancel(Guid reservationId, string email, out string? error)
+    {
+        lock (_sync)
+        {
+            var reservation = _reservations.SingleOrDefault(item => item.Id == reservationId);
+            if (reservation is null || reservation.IsCanceled ||
+                string.IsNullOrWhiteSpace(email) ||
+                !string.Equals(reservation.Email, email.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                error = "We couldn't find an active reservation matching those details.";
+                return false;
+            }
+
+            var listing = _listings.SingleOrDefault(item => item.Id == reservation.ListingId);
+            var game = listing is null ? null : _games.SingleOrDefault(item => item.Id == listing.HomeGameId);
+            if (listing is null || game is null || listing.ReservedSpaces <= 0)
+            {
+                error = "This reservation can no longer be canceled.";
+                return false;
+            }
+
+            if (game.Start <= DateTimeOffset.Now)
+            {
+                error = "Reservations cannot be canceled after the game starts.";
+                return false;
+            }
+
+            reservation.IsCanceled = true;
+            listing.ReservedSpaces--;
+            error = null;
+            return true;
+        }
+    }
+
     public bool TryAddRating(Guid reservationId, int stars, out string? error)
     {
         lock (_sync)
@@ -55,7 +89,7 @@ public sealed class InMemoryQcSpotStore : IQcSpotStore
             var reservation = _reservations.SingleOrDefault(item => item.Id == reservationId);
             var listing = reservation is null ? null : _listings.SingleOrDefault(item => item.Id == reservation.ListingId);
             var game = listing is null ? null : _games.SingleOrDefault(item => item.Id == listing.HomeGameId);
-            if (reservation is null || listing is null || game is null)
+            if (reservation is null || reservation.IsCanceled || listing is null || game is null)
             {
                 error = "The reservation could not be found.";
                 return false;

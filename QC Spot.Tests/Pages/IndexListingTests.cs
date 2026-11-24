@@ -1,12 +1,8 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.AspNetCore.Mvc.ViewFeatures.Infrastructure;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
-using Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
@@ -26,49 +22,113 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
+    public async Task ListingPostIgnoresValidationErrorsFromOtherForms()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "1",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20",
+            ["Rating.Stars"] = "Invalid",
+            ["Reservation.Email"] = "Invalid",
+            ["sort"] = "distance"
+        });
+
+        var result = await model.OnPostListAsync();
+
+        Assert.IsInstanceOfType(result, typeof(Microsoft.AspNetCore.Mvc.RedirectToPageResult));
+    }
+
+    [TestMethod]
+    [DataRow("price-asc", "price-asc")]
+    [DataRow("price-desc", "price-desc")]
+    [DataRow("banana", "distance")]
+    [DataRow(null, "distance")]
+    public async Task ListingRedirectKeepsSelectedSort(string? postedSort, string expectedSort)
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var values = new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "1",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20"
+        };
+        if (postedSort is not null) values["sort"] = postedSort;
+        var model = IndexCancellationTests.CreatePageModel(marketplace, values);
+        model.Sort = postedSort;
+
+        var result = await model.OnPostListAsync() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
+    }
+
+    [TestMethod]
     public async Task InvalidListingDoesNotCreateListing()
     {
-        var model = CreateModel();
-        ConfigurePageContext(model);
-        model.ModelState.AddModelError("Listing.TotalSpaces", "Required");
-        await model.OnPostList();
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host",
+            ["Listing.Address"] = "123 Main St",
+            ["Listing.TotalSpaces"] = "Invalid",
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
+            ["Listing.PricePerSpot"] = "20"
+        });
+        await model.OnPostListAsync();
         Assert.AreEqual(0, model.OpenSpots.Count);
     }
 
     [TestMethod]
-    public async Task ListingFormValuesAreBoundAndCreateListing()
+    public async Task ListingHandlerBindsOnlyListingFormAndCreatesListing()
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
-        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
-        var game = catalog.GetGames()[0];
-        var context = new DefaultHttpContext();
-        context.Request.Method = HttpMethods.Post;
-        context.Request.ContentType = "application/x-www-form-urlencoded";
-        context.RequestServices = new ServiceCollection()
-            .AddLogging()
-            .AddMvcCore()
-            .AddDataAnnotations()
-            .Services
-            .BuildServiceProvider();
-        var form = new FormCollection(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var gameId = catalog.GetGames()[0].Id;
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
         {
-            ["Listing.HomeownerName"] = "Test homeowner",
+            ["Listing.HomeownerName"] = "Host",
             ["Listing.Address"] = "123 Main St",
             ["Listing.TotalSpaces"] = "2",
-            ["Listing.WalkingDistance"] = "0.4",
-            ["Listing.GameId"] = game.Id.ToString(),
-            ["Listing.PricePerSpot"] = "25"
+            ["Listing.WalkingDistance"] = "0.5",
+            ["Listing.GameId"] = gameId.ToString(),
+            ["Listing.PricePerSpot"] = "25",
+            ["Reservation.ListingId"] = "not-a-guid",
+            ["Reservation.Email"] = "not-an-email",
+            ["Cancellation.ReservationId"] = "not-a-guid",
+            ["Cancellation.Email"] = "not-an-email"
         });
-        context.Request.Form = form;
-        model.PageContext = CreatePageContext(context);
-        model.PageContext.ValueProviderFactories.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.FormValueProviderFactory());
-        model.TempData = new TempDataDictionary(context, new TestTempDataProvider());
 
-        var result = await model.OnPostList();
+        var result = await model.OnPostListAsync();
 
-        Assert.AreEqual(1, store.Listings.Count);
-        Assert.AreEqual("123 Main St", store.Listings[0].Address);
+        Assert.IsInstanceOfType<RedirectToPageResult>(result);
+        var listing = marketplace.GetOpenListings().Single();
+        Assert.AreEqual("Host", listing.HomeownerName);
+        Assert.AreEqual("123 Main St", listing.Address);
+        Assert.AreEqual(2, listing.TotalSpaces);
+        Assert.AreEqual(gameId, listing.HomeGameId);
+        Assert.IsTrue(model.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void CancellationConfirmationIdIsBlankByDefault()
+    {
+        Assert.IsNull(new CancellationInput().ReservationId);
     }
 
     private static IndexModel CreateModel()
@@ -78,27 +138,11 @@ public sealed class IndexListingTests
         return new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
     }
 
-    private static void ConfigurePageContext(IndexModel model)
-    {
-        var context = new DefaultHttpContext
-        {
-            RequestServices = new ServiceCollection().AddLogging().AddMvcCore().AddDataAnnotations().Services.BuildServiceProvider()
-        };
-        model.PageContext = CreatePageContext(context);
-    }
-
-    private static Microsoft.AspNetCore.Mvc.RazorPages.PageContext CreatePageContext(HttpContext context) =>
-        new(new Microsoft.AspNetCore.Mvc.ActionContext(
-            context,
-            new Microsoft.AspNetCore.Routing.RouteData(),
-            new Microsoft.AspNetCore.Mvc.RazorPages.PageActionDescriptor(),
-            new ModelStateDictionary()));
-
     private sealed class TestTempDataProvider : ITempDataProvider
     {
-        public IDictionary<string, object?> LoadTempData(HttpContext context) => new Dictionary<string, object?>();
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
 
-        public void SaveTempData(HttpContext context, IDictionary<string, object?> values)
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values)
         {
         }
     }

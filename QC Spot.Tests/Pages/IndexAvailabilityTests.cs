@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
-using System.Diagnostics;
 
 namespace QC_Spot.Tests.Pages;
 
@@ -27,96 +25,87 @@ public sealed class IndexAvailabilityTests
     }
 
     [TestMethod]
-    public void MarketplaceFiltersOpenListingsByTeamAndKeepsClosestFirstOrder()
+    public void HomePageSortsPriceLowToHighWithDistanceTieBreaker()
     {
-        var catalog = new SeededHomeGameCatalog();
-        var store = new InMemoryQcSpotStore(catalog);
-        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var games = catalog.GetGames();
-
-        marketplace.TryCreateListing("Reds far", "Reds Far St", 2, 1.5m, games[1].Id, 20m, out _);
-        marketplace.TryCreateListing("Reds near", "Reds Near St", 2, .5m, games[1].Id, 20m, out _);
-        marketplace.TryCreateListing("Bengals", "Bengals St", 2, .1m, games[0].Id, 20m, out _);
-        marketplace.TryCreateListing("Completed", "Completed St", 1, .2m, games[2].Id, 20m, out _);
-        games[2].Start = DateTimeOffset.Now.AddMinutes(-1);
-
-        var reds = marketplace.GetOpenListings(Team.Reds);
-
-        Assert.AreEqual(2, reds.Count);
-        CollectionAssert.AreEqual(new[] { "Reds Near St", "Reds Far St" }, reds.Select(listing => listing.Address).ToArray());
-        Assert.IsTrue(reds.All(listing => games.Single(game => game.Id == listing.HomeGameId).Team == Team.Reds));
-    }
-
-    [TestMethod]
-    public void HomePageFiltersSelectedTeamAndKeepsUpcomingGamesUnfiltered()
-    {
-        var catalog = new SeededHomeGameCatalog();
-        var store = new InMemoryQcSpotStore(catalog);
-        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var games = catalog.GetGames();
-
-        marketplace.TryCreateListing("Bengals", "Bengals St", 1, .1m, games[0].Id, 20m, out _);
-        marketplace.TryCreateListing("Reds", "Reds St", 1, .2m, games[1].Id, 20m, out _);
-        var model = new IndexModel(marketplace) { Team = Team.Reds };
-
+        var model = CreateModel();
+        model.Sort = IndexModel.PriceLowToHighSort;
         model.OnGet();
 
-        Assert.AreEqual(1, model.OpenSpots.Count);
-        Assert.AreEqual(Team.Reds, model.OpenSpots[0].Game.Team);
-        Assert.AreEqual(3, model.UpcomingGames.Count);
+        CollectionAssert.AreEqual(new[] { "Cheap Near St", "Cheap Far St", "Expensive St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
     }
 
     [TestMethod]
-    public void MissingOrUnsupportedTeamFallsBackToAllOpenSpots()
+    public void HomePageSortsPriceHighToLowWithDistanceTieBreaker()
+    {
+        var model = CreateModel();
+        model.Sort = IndexModel.PriceHighToLowSort;
+        model.OnGet();
+
+        CollectionAssert.AreEqual(new[] { "Expensive St", "Cheap Near St", "Cheap Far St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
+    }
+
+    [TestMethod]
+    public void UnavailableSpotsAndEmptyStateAreUnchangedForEverySort()
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        foreach (var game in catalog.GetGames())
+        var game = catalog.GetGames()[0];
+        marketplace.TryCreateListing("Open", "Open St", 1, .2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Reserved", "Reserved St", 1, .1m, game.Id, 5m, out _);
+        var reserved = marketplace.GetOpenListings().Single(listing => listing.Address == "Reserved St");
+        marketplace.TryReserve(reserved.Id, "Fan", "fan@example.com", "ABC123", out _, out _);
+
+        foreach (var sort in new string?[] { IndexModel.ClosestSort, IndexModel.PriceLowToHighSort, IndexModel.PriceHighToLowSort, null, "unknown" })
         {
-            marketplace.TryCreateListing(game.DisplayTeam, $"{game.DisplayTeam} St", 1, game.Team switch
-            {
-                Team.Bengals => .1m,
-                Team.Reds => .2m,
-                _ => .3m
-            }, game.Id, 20m, out _);
+            var model = new IndexModel(marketplace) { Sort = sort };
+            model.OnGet();
+
+            CollectionAssert.AreEqual(new[] { "Open St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
         }
 
-        var model = new IndexModel(marketplace) { Team = null };
+        var emptyStore = new InMemoryQcSpotStore(catalog);
+        var emptyModel = new IndexModel(new QcSpotMarketplace(emptyStore, catalog, NullLogger<QcSpotMarketplace>.Instance));
+        foreach (var sort in new string?[] { IndexModel.ClosestSort, IndexModel.PriceLowToHighSort, IndexModel.PriceHighToLowSort, null, "unknown" })
+        {
+            emptyModel.Sort = sort;
+            emptyModel.OnGet();
 
-        model.OnGet();
-
-        Assert.AreEqual(3, model.OpenSpots.Count);
-        Assert.IsNull(model.Team);
+            Assert.AreEqual(0, emptyModel.OpenSpots.Count);
+        }
     }
 
     [TestMethod]
-    public void SelectedTeamRemainsBoundWhenPageReloads()
+    public void HomePageNormalizesValidSortToServiceSortOrder()
+    {
+        var model = CreateModel();
+        model.Sort = IndexModel.PriceHighToLowSort;
+
+        model.OnGet();
+
+        Assert.AreEqual(SpotSortOrder.PriceHighToLow, model.SortOrder);
+    }
+
+    [TestMethod]
+    public void HomePageFallsBackToClosestForUnknownSort()
+    {
+        var model = CreateModel();
+        model.Sort = "not-a-sort";
+        model.OnGet();
+
+        Assert.AreEqual(IndexModel.ClosestSort, model.Sort);
+        CollectionAssert.AreEqual(new[] { "Expensive St", "Cheap Near St", "Cheap Far St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
+    }
+
+    private static IndexModel CreateModel()
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-
-        var model = new IndexModel(marketplace) { Team = Team.FcCincinnati };
-        model.OnGet();
-        var reloaded = new IndexModel(marketplace) { Team = model.Team };
-        reloaded.OnGet();
-
-        Assert.AreEqual(Team.FcCincinnati, reloaded.Team);
-    }
-
-    [TestMethod]
-    public void FilteredHomePageLoadsWithinThreeSeconds()
-    {
-        var catalog = new SeededHomeGameCatalog();
-        var store = new InMemoryQcSpotStore(catalog);
-        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = new IndexModel(marketplace) { Team = Team.Reds };
-        var stopwatch = Stopwatch.StartNew();
-
-        model.OnGet();
-
-        stopwatch.Stop();
-        Assert.IsTrue(stopwatch.Elapsed < TimeSpan.FromSeconds(3));
+        var game = catalog.GetGames()[0];
+        marketplace.TryCreateListing("Cheap far", "Cheap Far St", 1, 2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Cheap near", "Cheap Near St", 1, .2m, game.Id, 10m, out _);
+        marketplace.TryCreateListing("Expensive", "Expensive St", 1, .1m, game.Id, 20m, out _);
+        return new IndexModel(marketplace);
     }
 }

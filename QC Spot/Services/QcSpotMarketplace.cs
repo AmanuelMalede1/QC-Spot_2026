@@ -23,7 +23,20 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
         .ThenBy(listing => listing.HomeGameId)
         .ToList();
 
-    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(Team? team = null) => GetOpenListings(team).Select(ToProjection).ToList();
+    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(SpotSortOrder sortOrder) => GetOpenSpotProjections(null, sortOrder);
+
+    // Filters by team (null = all teams), then applies the fan's sort. Closest first is the default order.
+    public IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(Team? team = null, SpotSortOrder sortOrder = SpotSortOrder.ClosestFirst)
+    {
+        var spots = GetOpenListings(team).Select(ToProjection).ToList();
+
+        return sortOrder switch
+        {
+            SpotSortOrder.PriceLowToHigh => spots.OrderBy(spot => spot.PricePerSpot).ThenBy(spot => spot.WalkingDistance).ThenBy(spot => spot.Game.Start).ThenBy(spot => spot.Id).ToList(),
+            SpotSortOrder.PriceHighToLow => spots.OrderByDescending(spot => spot.PricePerSpot).ThenBy(spot => spot.WalkingDistance).ThenBy(spot => spot.Game.Start).ThenBy(spot => spot.Id).ToList(),
+            _ => spots
+        };
+    }
 
     public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error)
     {
@@ -77,6 +90,17 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
         _logger.LogInformation("Reservation created for listing {ListingId}", listingId);
         error = null;
         return true;
+    }
+
+    public bool TryCancel(Guid reservationId, string email, out string? error)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            error = "Enter the email address used to make the reservation.";
+            return false;
+        }
+
+        return _store.TryCancel(reservationId, email, out error);
     }
 
     public bool TryRate(Guid reservationId, int stars, out string? error) => _store.TryAddRating(reservationId, stars, out error);

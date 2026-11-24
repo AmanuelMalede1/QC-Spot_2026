@@ -34,4 +34,20 @@ public sealed class InMemoryQcSpotStoreTests
         Assert.IsFalse(store.TryAddRating(reservation.Id, 4, out _));
     }
 
+    [TestMethod]
+    public void CanceledReservationCannotBeRated()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var game = catalog.GetGames()[0];
+        var listing = new ParkingSpotListing { HomeownerName = "Host", Address = "Main St", TotalSpaces = 1, HomeGameId = game.Id, PricePerSpot = 20, WalkingDistance = 1 };
+        store.AddListing(listing);
+        Assert.IsTrue(store.TryReserve(listing.Id, "Fan", "fan@example.com", "ABC123", out var reservation));
+        Assert.IsTrue(store.TryCancel(reservation!.Id, reservation.Email, out _));
+        game.Start = DateTimeOffset.Now.AddMinutes(-1);
+
+        Assert.IsFalse(store.TryAddRating(reservation.Id, 5, out var error));
+        Assert.AreEqual("The reservation could not be found.", error);
+    }
+
 }

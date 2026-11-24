@@ -1,10 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using QC_Spot.Pages;
 using QC_Spot.Services;
 
@@ -18,28 +13,16 @@ public sealed class IndexRatingTests
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
-        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
-        ConfigurePageContext(model);
-        model.Rating.ReservationId = Guid.NewGuid();
-        model.Rating.Stars = 5;
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Rating.ReservationId"] = Guid.NewGuid().ToString(),
+            ["Rating.Stars"] = "5"
+        });
 
-        await model.OnPostRate();
+        await model.OnPostRateAsync();
 
         Assert.IsFalse(model.ModelState.IsValid);
         StringAssert.Contains(string.Join(" ", model.ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage)), "reservation");
-    }
-
-    private static void ConfigurePageContext(IndexModel model)
-    {
-        var context = new DefaultHttpContext
-        {
-            RequestServices = new ServiceCollection().AddLogging().AddMvcCore().AddDataAnnotations().Services.BuildServiceProvider()
-        };
-        model.PageContext = new PageContext(
-            new Microsoft.AspNetCore.Mvc.ActionContext(
-                context,
-                new Microsoft.AspNetCore.Routing.RouteData(),
-                new PageActionDescriptor(),
-                new ModelStateDictionary()));
     }
 }

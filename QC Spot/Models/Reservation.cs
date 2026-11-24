@@ -10,4 +10,5 @@ public sealed class Reservation
     public decimal PriceAtConfirmation { get; init; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.Now;
     public bool RatingSubmitted { get; set; }
+    public bool IsCanceled { get; set; }
 }

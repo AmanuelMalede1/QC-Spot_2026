@@ -10,5 +10,6 @@ public interface IQcSpotStore
     IReadOnlyList<Rating> Ratings { get; }
     void AddListing(ParkingSpotListing listing);
     bool TryReserve(Guid listingId, string fanName, string email, string licensePlate, out Reservation? reservation);
+    bool TryCancel(Guid reservationId, string email, out string? error);
     bool TryAddRating(Guid reservationId, int stars, out string? error);
 }

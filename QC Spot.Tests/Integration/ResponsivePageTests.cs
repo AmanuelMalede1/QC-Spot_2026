@@ -16,19 +16,15 @@ public sealed class ResponsivePageTests
     }
 
     [TestMethod]
-    public void TeamFilterHasLabeledResponsiveGetMarkup()
+    public void FilterAndSortFormIsAnAccessibleSearchLandmark()
     {
+        // Markup-only check: the behavior (filtering, empty message) is tested in TeamFilterPageTests.
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
         var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
 
-        StringAssert.Contains(page, "Team filter");
-        StringAssert.Contains(page, "asp-for=\"Team\"");
-        StringAssert.Contains(page, "method=\"get\"");
-        StringAssert.Contains(page, "type=\"submit\"");
-        StringAssert.Contains(page, "class=\"btn btn-primary\"");
-        StringAssert.Contains(page, "All teams");
-        StringAssert.Contains(page, "Bengals");
-        StringAssert.Contains(page, "Reds");
-        StringAssert.Contains(page, "FC Cincinnati");
+        StringAssert.Contains(page, "role=\"search\"");
+        StringAssert.Contains(page, "<label for=\"team\"");
+        StringAssert.Contains(page, "asp-items=\"Model.TeamOptions\"");
+        StringAssert.Contains(page, "role=\"status\">@Model.EmptySpotsMessage");
     }
 }
