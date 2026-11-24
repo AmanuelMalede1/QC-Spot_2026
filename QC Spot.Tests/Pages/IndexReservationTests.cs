@@ -24,7 +24,7 @@ public sealed class IndexReservationTests
             ["Reservation.LicensePlate"] = "ABC123"
         });
 
-        await model.OnPostReserve();
+        await model.OnPostReserveAsync();
 
         Assert.IsFalse(model.ModelState.IsValid);
         StringAssert.Contains(string.Join(" ", model.ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage)), "no longer available");
@@ -49,7 +49,7 @@ public sealed class IndexReservationTests
         });
         model.Sort = IndexModel.PriceHighToLowSort;
 
-        await model.OnPostReserve();
+        await model.OnPostReserveAsync();
 
         Assert.AreEqual(SpotSortOrder.PriceHighToLow, model.SortOrder);
     }

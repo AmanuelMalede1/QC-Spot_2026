@@ -32,7 +32,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
     public void OnGet() => LoadPage();
 
-    public async Task<IActionResult> OnPostList()
+    public async Task<IActionResult> OnPostListAsync()
     {
         ClearOtherFormState("Listing");
         await TryUpdateModelAsync(Listing, "Listing");
@@ -53,7 +53,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return RedirectWithSort();
     }
 
-    public async Task<IActionResult> OnPostReserve()
+    public async Task<IActionResult> OnPostReserveAsync()
     {
         ClearOtherFormState("Reservation");
         await TryUpdateModelAsync(Reservation, "Reservation");
@@ -84,24 +84,18 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         return Page();
     }
 
-    public async Task<IActionResult> OnPostCancel()
+    public async Task<IActionResult> OnPostCancelAsync()
     {
         ClearOtherFormState("Cancellation");
         await TryUpdateModelAsync(Cancellation, "Cancellation");
-        var reservationId = Cancellation.ReservationId;
-        if (reservationId is null)
-        {
-            ModelState.AddModelError("Cancellation.ReservationId", "Enter your reservation confirmation ID.");
-            LoadPage();
-            return Page();
-        }
         if (!ModelState.IsValid)
         {
             LoadPage();
             return Page();
         }
 
-        if (!marketplace.TryCancel(reservationId.Value, Cancellation.Email, out var error))
+        var reservationId = Cancellation.ReservationId!.Value;
+        if (!marketplace.TryCancel(reservationId, Cancellation.Email, out var error))
         {
             ModelState.AddModelError(string.Empty, error!);
             LoadPage();
@@ -109,11 +103,10 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         }
 
         TempData["Success"] = "Your parking reservation has been canceled.";
-        LoadPage();
-        return Page();
+        return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostRate()
+    public async Task<IActionResult> OnPostRateAsync()
     {
         ClearOtherFormState("Rating");
         await TryUpdateModelAsync(Rating, "Rating");

@@ -20,7 +20,7 @@ public sealed class IndexRatingTests
             ["Rating.Stars"] = "5"
         });
 
-        await model.OnPostRate();
+        await model.OnPostRateAsync();
 
         Assert.IsFalse(model.ModelState.IsValid);
         StringAssert.Contains(string.Join(" ", model.ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage)), "reservation");

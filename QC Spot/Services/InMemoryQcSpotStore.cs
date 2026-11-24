@@ -89,7 +89,7 @@ public sealed class InMemoryQcSpotStore : IQcSpotStore
             var reservation = _reservations.SingleOrDefault(item => item.Id == reservationId);
             var listing = reservation is null ? null : _listings.SingleOrDefault(item => item.Id == reservation.ListingId);
             var game = listing is null ? null : _games.SingleOrDefault(item => item.Id == listing.HomeGameId);
-            if (reservation is null || listing is null || game is null)
+            if (reservation is null || reservation.IsCanceled || listing is null || game is null)
             {
                 error = "The reservation could not be found.";
                 return false;

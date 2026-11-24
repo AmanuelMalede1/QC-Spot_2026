@@ -32,7 +32,7 @@ public sealed class IndexCancellationTests
             ["Cancellation.Email"] = "not-an-email"
         });
 
-        await model.OnPostReserve();
+        await model.OnPostReserveAsync();
 
         Assert.IsNotNull(model.ConfirmedReservation);
         Assert.AreEqual("fan@example.com", model.ConfirmedReservation.Email);
@@ -52,7 +52,7 @@ public sealed class IndexCancellationTests
             ["Reservation.LicensePlate"] = "ABC123",
             ["Cancellation.ReservationId"] = "not-a-guid"
         });
-        await reservationPage.OnPostReserve();
+        await reservationPage.OnPostReserveAsync();
         var reservation = reservationPage.ConfirmedReservation;
         Assert.IsNotNull(reservation);
         var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
@@ -64,12 +64,13 @@ public sealed class IndexCancellationTests
             ["Reservation.Email"] = "not-an-email"
         });
 
-        await model.OnPostCancel();
+        var cancelResult = await model.OnPostCancelAsync();
 
         Assert.IsTrue(store.Reservations.Single().IsCanceled);
         Assert.AreEqual(2, marketplace.GetProjection(listingId)!.AvailableSpaces);
         Assert.IsTrue(model.ModelState.IsValid);
         Assert.IsTrue(model.TempData.ContainsKey("Success"));
+        Assert.IsInstanceOfType<RedirectToPageResult>(cancelResult);
     }
 
     [TestMethod]
@@ -84,7 +85,7 @@ public sealed class IndexCancellationTests
             ["Cancellation.Email"] = "wrong@example.com"
         });
 
-        var result = await model.OnPostCancel();
+        var result = await model.OnPostCancelAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.IsFalse(store.Reservations.Single().IsCanceled);
@@ -103,7 +104,7 @@ public sealed class IndexCancellationTests
             ["Cancellation.Email"] = "fan@example.com"
         });
 
-        var result = await model.OnPostCancel();
+        var result = await model.OnPostCancelAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.AreEqual(0, store.Reservations.Count);
@@ -124,7 +125,7 @@ public sealed class IndexCancellationTests
             ["Cancellation.Email"] = reservation.Email
         });
 
-        var result = await model.OnPostCancel();
+        var result = await model.OnPostCancelAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.IsTrue(store.Reservations.Single().IsCanceled);
@@ -145,7 +146,7 @@ public sealed class IndexCancellationTests
             ["Cancellation.Email"] = reservation.Email
         });
 
-        var result = await model.OnPostCancel();
+        var result = await model.OnPostCancelAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.IsFalse(store.Reservations.Single().IsCanceled);

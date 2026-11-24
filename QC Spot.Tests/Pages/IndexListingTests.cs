@@ -40,7 +40,7 @@ public sealed class IndexListingTests
             ["sort"] = "distance"
         });
 
-        var result = await model.OnPostList();
+        var result = await model.OnPostListAsync();
 
         Assert.IsInstanceOfType(result, typeof(Microsoft.AspNetCore.Mvc.RedirectToPageResult));
     }
@@ -68,7 +68,7 @@ public sealed class IndexListingTests
         var model = IndexCancellationTests.CreatePageModel(marketplace, values);
         model.Sort = postedSort;
 
-        var result = await model.OnPostList() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
+        var result = await model.OnPostListAsync() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
 
         Assert.IsNotNull(result);
         Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
@@ -89,7 +89,7 @@ public sealed class IndexListingTests
             ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
             ["Listing.PricePerSpot"] = "20"
         });
-        await model.OnPostList();
+        await model.OnPostListAsync();
         Assert.AreEqual(0, model.OpenSpots.Count);
     }
 
@@ -114,7 +114,7 @@ public sealed class IndexListingTests
             ["Cancellation.Email"] = "not-an-email"
         });
 
-        var result = await model.OnPostList();
+        var result = await model.OnPostListAsync();
 
         Assert.IsInstanceOfType<RedirectToPageResult>(result);
         var listing = marketplace.GetOpenListings().Single();
