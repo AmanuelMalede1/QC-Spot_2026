@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>QC_Spot</RootNamespace>
+    <!-- Run through the signed dotnet.exe so Windows Smart App Control doesn't block an unsigned QC Spot.exe. -->
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
