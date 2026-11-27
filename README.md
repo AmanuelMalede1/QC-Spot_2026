@@ -403,20 +403,45 @@ Ratings are 1 to 5 stars. There is one review per booking.
 
 ## Database
  
-MySQL (Azure MySQL In App database), accessed with Entity Framework Core migrations.
+QC Spot stores its data in **Azure SQL Database** (free serverless tier, overage billing disabled), accessed with **Entity Framework Core** migrations. The instructor approved using Azure SQL instead of the MySQL In App database.
 
+| Item | Value |
+| --- | --- |
+| Server / database | `qc-spot-pro-server` / `QC-Spot-Database` (West US 3) |
+| App that uses it | `QC-Spot-App` (Azure App Service) |
+| Connection | Azure Service Connector with the app's managed identity, so there is no password in code or configuration. It sets the `AZURE_SQL_CONNECTIONSTRING` app setting. |
+| Schema | EF Core migrations in `QC Spot/Data/Migrations`, applied with `Database.Migrate()` when the app starts |
+| Deployment | GitHub Actions deploys every push to `master`; the app applies any new migration on its next start |
+
+### Tables
 
 | Table | Fields | Relationships and rules |
 | --- | --- | --- |
-| Users | Id, Email, DisplayName, Role (Host or Guest), PasswordHash, CreatedAt | Hosts many listings, makes many bookings |
-| Venues | Id, Name, Latitude, Longitude, Address | Has many events |
-| Events | Id, VenueId, Title, StartsAt, SourceName, SourceId, Status | FK to Venues; unique on SourceName + SourceId |
-| Listings | Id, HostId, Address, Latitude, Longitude, SpaceCount, PricePerSpace, Notes, PhotoPath, PhotoAltText, IsActive | FK to Users (host) |
-| ListingAvailability | Id, ListingId, EventId, SpacesOffered | FKs to Listings and Events; unique on ListingId + EventId |
-| Bookings | Id, ListingId, EventId, GuestId, SpacesBooked, VehicleDescription, Status, Price, Commission, CreatedAt | FKs to Listings, Events, Users (guest); confirmed SpacesBooked never exceeds SpacesOffered |
-| Reviews | Id, BookingId, Rating (1 to 5), Comment, CreatedAt | One review per booking |
-| WeatherCache | Id, VenueId, ForecastDate, ResponseJson, FetchedAt | FK to Venues; unique on VenueId + ForecastDate |
-| GeocodeCache | Id, NormalizedAddress, Latitude, Longitude, FetchedAt | Unique on NormalizedAddress |
+| Listings | Id, HomeownerName, Address, TotalSpaces, ReservedSpaces, WalkingDistance, HomeGameId, PricePerSpot | `ReservedSpaces` is a concurrency token, so two fans can't both reserve the last space; indexed on HomeGameId |
+| Reservations | Id, ListingId, FanName, Email, LicensePlate, PriceAtConfirmation, CreatedAt, RatingSubmitted, IsCanceled | FK to Listings |
+| Ratings | Id, ReservationId, ListingId, Stars (1 to 5), CreatedAt | FKs to Reservations and Listings; unique on ReservationId (one rating per reservation) |
+| __EFMigrationsHistory | MigrationId, ProductVersion | Created by EF Core to track applied migrations |
+
+Home games (Bengals, Reds, FC Cincinnati) and their weather come from the seeded catalog in `QC Spot/Services/SeededHomeGameCatalog.cs`, not the database. Each game has a fixed ID so saved listings stay linked to it after a restart.
+
+### Running without a database
+
+When no connection string is configured (local runs, the test suite, and the `QC-Spot-Test` deployment), the app uses the in-memory store instead. To run locally against SQL Server, set `ConnectionStrings:QcSpot`, for example with user secrets.
+
+### Changing the schema
+
+```powershell
+dotnet tool restore
+dotnet ef migrations add <MigrationName> --project "QC Spot/QC Spot.csproj" --output-dir Data/Migrations
+```
+
+Commit the new migration files. The deployed app applies them the next time it starts.
+
+### Verifying persistence
+
+1. List a spot on the live site.
+2. Restart `QC-Spot-App` in the Azure portal and reload the site. The spot is still there.
+3. In the portal, open `QC-Spot-Database` → **Query editor** and run `SELECT * FROM Listings;` to see the saved row.
 
 ## Scrum Roles
 
