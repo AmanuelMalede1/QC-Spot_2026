@@ -33,11 +33,11 @@ public sealed class SqlQcSpotStoreTests
     {
         var catalog = new SeededHomeGameCatalog();
         var listing = NewListing(catalog.GetGames()[0].Id, totalSpaces: 2);
-        new SqlQcSpotStore(_factory, catalog).AddListing(listing);
+        NewStore(catalog).AddListing(listing);
 
         // A new catalog and store simulate the app restarting.
         var restartedCatalog = new SeededHomeGameCatalog();
-        var restartedStore = new SqlQcSpotStore(_factory, restartedCatalog);
+        var restartedStore = NewStore(restartedCatalog);
 
         var saved = restartedStore.Listings.Single();
         Assert.AreEqual(listing.Id, saved.Id);
@@ -49,7 +49,7 @@ public sealed class SqlQcSpotStoreTests
     public void ReservationCannotExceedCapacity()
     {
         var catalog = new SeededHomeGameCatalog();
-        var store = new SqlQcSpotStore(_factory, catalog);
+        var store = NewStore(catalog);
         var listing = NewListing(catalog.GetGames()[0].Id, totalSpaces: 1);
         store.AddListing(listing);
 
@@ -63,7 +63,7 @@ public sealed class SqlQcSpotStoreTests
     public void CancelFreesTheSpot()
     {
         var catalog = new SeededHomeGameCatalog();
-        var store = new SqlQcSpotStore(_factory, catalog);
+        var store = NewStore(catalog);
         var listing = NewListing(catalog.GetGames()[0].Id, totalSpaces: 1);
         store.AddListing(listing);
         Assert.IsTrue(store.TryReserve(listing.Id, "Fan", "fan@example.com", "ABC123", out var reservation));
@@ -80,7 +80,7 @@ public sealed class SqlQcSpotStoreTests
     public void RatingIsAcceptedOnlyOnce()
     {
         var catalog = new SeededHomeGameCatalog();
-        var store = new SqlQcSpotStore(_factory, catalog);
+        var store = NewStore(catalog);
         var game = catalog.GetGames()[0];
         var listing = NewListing(game.Id, totalSpaces: 1);
         store.AddListing(listing);
@@ -97,7 +97,7 @@ public sealed class SqlQcSpotStoreTests
     public void CanceledReservationCannotBeRated()
     {
         var catalog = new SeededHomeGameCatalog();
-        var store = new SqlQcSpotStore(_factory, catalog);
+        var store = NewStore(catalog);
         var game = catalog.GetGames()[0];
         var listing = NewListing(game.Id, totalSpaces: 1);
         store.AddListing(listing);
@@ -113,7 +113,7 @@ public sealed class SqlQcSpotStoreTests
     public void MarketplaceSortsSpotsFromTheDatabaseByPrice()
     {
         var catalog = new SeededHomeGameCatalog();
-        var store = new SqlQcSpotStore(_factory, catalog);
+        var store = NewStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
         var gameId = catalog.GetGames()[0].Id;
         Assert.IsTrue(marketplace.TryCreateListing("Host", "3 Pricey St", 2, 0.5m, gameId, 30m, out _));
@@ -134,6 +134,52 @@ public sealed class SqlQcSpotStoreTests
         CollectionAssert.AreEqual(first, second);
         Assert.AreEqual(3, first.Distinct().Count());
     }
+
+    [TestMethod]
+    public void ConcurrencyTokenRejectsAStaleReservedSpacesUpdate()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var listing = NewListing(catalog.GetGames()[0].Id, totalSpaces: 1);
+        NewStore(catalog).AddListing(listing);
+
+        // Two requests load the same listing before either one saves.
+        using var first = _factory.CreateDbContext();
+        using var second = _factory.CreateDbContext();
+        var firstCopy = first.Listings.Single(item => item.Id == listing.Id);
+        var secondCopy = second.Listings.Single(item => item.Id == listing.Id);
+
+        firstCopy.ReservedSpaces++;
+        first.SaveChanges();
+        secondCopy.ReservedSpaces++;
+
+        Assert.ThrowsException<DbUpdateConcurrencyException>(() => second.SaveChanges());
+        Assert.AreEqual(1, NewStore(catalog).Listings.Single().ReservedSpaces);
+    }
+
+    [TestMethod]
+    public void RatingSaveFailureIsNotReportedAsAlreadyRated()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = NewStore(catalog);
+        var game = catalog.GetGames()[0];
+        var listing = NewListing(game.Id, totalSpaces: 1);
+        store.AddListing(listing);
+        Assert.IsTrue(store.TryReserve(listing.Id, "Fan", "fan@example.com", "ABC123", out var reservation));
+        game.Start = DateTimeOffset.Now.AddMinutes(-1);
+
+        // Make every rating insert fail with a database error that isn't a duplicate rating.
+        using (var db = _factory.CreateDbContext())
+        {
+            db.Database.ExecuteSqlRaw("CREATE TRIGGER FailRatingInsert BEFORE INSERT ON Ratings BEGIN SELECT RAISE(ABORT, 'simulated failure'); END;");
+        }
+
+        Assert.IsFalse(store.TryAddRating(reservation!.Id, 5, out var error));
+        Assert.AreEqual("Your rating couldn't be saved right now. Please try again.", error);
+        Assert.AreEqual(0, store.Ratings.Count);
+    }
+
+    private SqlQcSpotStore NewStore(SeededHomeGameCatalog catalog) =>
+        new(_factory, catalog, NullLogger<SqlQcSpotStore>.Instance);
 
     private static ParkingSpotListing NewListing(Guid gameId, int totalSpaces) => new()
     {

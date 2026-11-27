@@ -6,7 +6,10 @@ namespace QC_Spot.Services;
 
 // Database-backed store with the same rules as InMemoryQcSpotStore. Each call uses its own
 // short-lived DbContext, so this store is safe to register as a singleton.
-public sealed class SqlQcSpotStore(IDbContextFactory<QcSpotDbContext> contextFactory, IHomeGameCatalog catalog) : IQcSpotStore
+public sealed class SqlQcSpotStore(
+    IDbContextFactory<QcSpotDbContext> contextFactory,
+    IHomeGameCatalog catalog,
+    ILogger<SqlQcSpotStore> logger) : IQcSpotStore
 {
     private const int MaxSaveAttempts = 3;
 
@@ -133,10 +136,18 @@ public sealed class SqlQcSpotStore(IDbContextFactory<QcSpotDbContext> contextFac
         {
             db.SaveChanges();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex)
         {
-            // The unique index on ReservationId caught a second rating submitted at the same time.
-            error = "This reservation has already been rated.";
+            // The unique index on ReservationId rejects a second rating submitted at the same time.
+            // Only say "already rated" when a rating really exists; anything else is a different failure.
+            if (RatingExists(reservationId))
+            {
+                error = "This reservation has already been rated.";
+                return false;
+            }
+
+            logger.LogError(ex, "Saving a rating for reservation {ReservationId} failed", reservationId);
+            error = "Your rating couldn't be saved right now. Please try again.";
             return false;
         }
 
@@ -145,6 +156,19 @@ public sealed class SqlQcSpotStore(IDbContextFactory<QcSpotDbContext> contextFac
     }
 
     private HomeGame? FindGame(Guid gameId) => catalog.GetGames().SingleOrDefault(item => item.Id == gameId);
+
+    private bool RatingExists(Guid reservationId)
+    {
+        try
+        {
+            return Read(db => db.Ratings.AsNoTracking().Any(item => item.ReservationId == reservationId));
+        }
+        catch (Exception)
+        {
+            // The database is unreachable too; let the caller report a general failure.
+            return false;
+        }
+    }
 
     private T Read<T>(Func<QcSpotDbContext, T> query)
     {

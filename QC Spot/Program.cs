@@ -34,10 +34,21 @@ if (sqlConnectionString is null)
 }
 else
 {
-    // Create the tables on first start. The app's managed identity has CONTROL on the database.
-    using var db = app.Services.GetRequiredService<IDbContextFactory<QcSpotDbContext>>().CreateDbContext();
-    db.Database.EnsureCreated();
-    app.Logger.LogInformation("Using the SQL database store.");
+    // Apply any pending EF Core migrations (creates the tables on first start, updates them later).
+    // The app's managed identity has CONTROL on the database. The context is disposed right after.
+    try
+    {
+        using (var db = app.Services.GetRequiredService<IDbContextFactory<QcSpotDbContext>>().CreateDbContext())
+        {
+            db.Database.Migrate();
+        }
+        app.Logger.LogInformation("Using the SQL database store.");
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogCritical(ex, "Could not reach or update the SQL database. Check the connection string, the server firewall, and the app's managed identity access.");
+        throw;
+    }
 }
 
 // Configure the HTTP request pipeline.
