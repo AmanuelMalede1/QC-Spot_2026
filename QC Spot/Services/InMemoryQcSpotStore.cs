@@ -5,14 +5,14 @@ namespace QC_Spot.Services;
 public sealed class InMemoryQcSpotStore : IQcSpotStore
 {
     private readonly object _sync = new();
-    private readonly List<HomeGame> _games;
+    private readonly IHomeGameCatalog _catalog;
     private readonly List<ParkingSpotListing> _listings = [];
     private readonly List<Reservation> _reservations = [];
     private readonly List<Rating> _ratings = [];
 
-    public InMemoryQcSpotStore(IHomeGameCatalog catalog) => _games = catalog.GetGames().ToList();
+    public InMemoryQcSpotStore(IHomeGameCatalog catalog) => _catalog = catalog;
 
-    public IReadOnlyList<HomeGame> Games { get { lock (_sync) return _games.ToList(); } }
+    public IReadOnlyList<HomeGame> Games => _catalog.GetGames();
     public IReadOnlyList<ParkingSpotListing> Listings { get { lock (_sync) return _listings.ToList(); } }
     public IReadOnlyList<Reservation> Reservations { get { lock (_sync) return _reservations.ToList(); } }
     public IReadOnlyList<Rating> Ratings { get { lock (_sync) return _ratings.ToList(); } }
@@ -27,7 +27,7 @@ public sealed class InMemoryQcSpotStore : IQcSpotStore
         lock (_sync)
         {
             var listing = _listings.SingleOrDefault(item => item.Id == listingId);
-            var game = listing is null ? null : _games.SingleOrDefault(item => item.Id == listing.HomeGameId);
+            var game = listing is null ? null : _catalog.GetGames().SingleOrDefault(item => item.Id == listing.HomeGameId);
             if (listing is null || game is null || game.IsCompleted || !listing.IsOpen)
             {
                 reservation = null;
@@ -62,7 +62,7 @@ public sealed class InMemoryQcSpotStore : IQcSpotStore
             }
 
             var listing = _listings.SingleOrDefault(item => item.Id == reservation.ListingId);
-            var game = listing is null ? null : _games.SingleOrDefault(item => item.Id == listing.HomeGameId);
+            var game = listing is null ? null : _catalog.GetGames().SingleOrDefault(item => item.Id == listing.HomeGameId);
             if (listing is null || game is null || listing.ReservedSpaces <= 0)
             {
                 error = "This reservation can no longer be canceled.";
@@ -88,7 +88,7 @@ public sealed class InMemoryQcSpotStore : IQcSpotStore
         {
             var reservation = _reservations.SingleOrDefault(item => item.Id == reservationId);
             var listing = reservation is null ? null : _listings.SingleOrDefault(item => item.Id == reservation.ListingId);
-            var game = listing is null ? null : _games.SingleOrDefault(item => item.Id == listing.HomeGameId);
+            var game = listing is null ? null : _catalog.GetGames().SingleOrDefault(item => item.Id == listing.HomeGameId);
             if (reservation is null || reservation.IsCanceled || listing is null || game is null)
             {
                 error = "The reservation could not be found.";

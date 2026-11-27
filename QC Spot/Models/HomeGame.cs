@@ -10,9 +10,15 @@ public enum Team
 public sealed class HomeGame
 {
     public Guid Id { get; init; } = Guid.NewGuid();
-    public Team Team { get; init; }
+    public Team Team { get; set; }
+    public string Opponent { get; set; } = string.Empty;
     public DateTimeOffset Start { get; set; }
-    public string Stadium { get; init; } = "Paycor Stadium";
+    public string Stadium { get; set; } = "Paycor Stadium";
+    public bool IsActive { get; set; } = true;
+    public string Source { get; set; } = "legacy";
+    public string SourceGameId { get; set; } = string.Empty;
+    public DateTimeOffset LastUpdated { get; set; } = DateTimeOffset.UtcNow;
+    public bool IsStale { get; set; }
     public bool IsCompleted => Start <= DateTimeOffset.Now;
     public string DisplayTeam => Team.DisplayName();
 }

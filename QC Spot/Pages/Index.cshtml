@@ -1,5 +1,7 @@
 ﻿@page
 @model IndexModel
+@using QC_Spot.Models
+@using QC_Spot.Services
 @{
     ViewData["Title"] = "Parking near Cincinnati stadiums";
 }
@@ -35,9 +37,13 @@
             <div class="col-12 col-md-4">
                 <article class="card h-100 shadow-sm">
                     <div class="card-body">
-                        <h3 class="h5">@game.DisplayTeam</h3>
-                        <p class="mb-1">@game.Start.ToLocalTime().ToString("ddd, MMM d · h:mm tt")</p>
+                        <h3 class="h5">@game.DisplayTeam vs. @game.Opponent</h3>
+                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@game.Start.ToString("o")">@ScheduleTime.FormatEastern(game.Start)</time></p>
                         <p class="text-secondary mb-0">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
+                        @if (game.IsStale)
+                        {
+                            <p class="small text-warning mb-0" role="status">Schedule may be out of date; last updated @ScheduleTime.FormatEastern(game.LastUpdated)</p>
+                        }
                     </div>
                 </article>
             </div>
@@ -82,7 +88,7 @@
                             <div class="d-flex justify-content-between gap-3">
                                 <div>
                                     <h3 class="h5 mb-1">@spot.Address</h3>
-                                    <p class="text-secondary mb-2">@spot.Game.DisplayTeam · @spot.Game.Start.ToLocalTime().ToString("MMM d")</p>
+                                    <p class="text-secondary mb-2">@spot.Game.DisplayTeam vs. @spot.Game.Opponent · @ScheduleTime.FormatEasternDate(spot.Game.Start)</p>
                                 </div>
                                 <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
                             </div>
