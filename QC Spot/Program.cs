@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using QC_Spot.Data;
+using QC_Spot.Models;
 using QC_Spot.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,8 +8,32 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<SeededHomeGameCatalog>();
-builder.Services.AddSingleton<IHomeGameCatalog>(services => services.GetRequiredService<SeededHomeGameCatalog>());
-builder.Services.AddSingleton<IWeatherForecastProvider>(services => services.GetRequiredService<SeededHomeGameCatalog>());
+builder.Services.AddHttpClient<MlbRedsScheduleClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient("espn-bengals", client =>
+{
+    client.BaseAddress = new Uri("https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/cin/schedule");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddHttpClient("espn-fc-cincinnati", client =>
+{
+    client.BaseAddress = new Uri("https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/18267/schedule");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddSingleton<IScheduleProviderClient>(services => services.GetRequiredService<MlbRedsScheduleClient>());
+builder.Services.AddSingleton<IScheduleProviderClient>(services =>
+{
+    var factory = services.GetRequiredService<IHttpClientFactory>();
+    return new EspnScheduleClient(factory.CreateClient("espn-bengals"), ScheduleProviders.Bengals, Team.Bengals, services.GetRequiredService<ILogger<EspnScheduleClient>>());
+});
+builder.Services.AddSingleton<IScheduleProviderClient>(services =>
+{
+    var factory = services.GetRequiredService<IHttpClientFactory>();
+    return new EspnScheduleClient(factory.CreateClient("espn-fc-cincinnati"), ScheduleProviders.FcCincinnati, Team.FcCincinnati, services.GetRequiredService<ILogger<EspnScheduleClient>>());
+});
+builder.Services.AddSingleton<ScheduleHomeGameCatalog>();
+builder.Services.AddSingleton<IHomeGameCatalog>(services => services.GetRequiredService<ScheduleHomeGameCatalog>());
+builder.Services.AddSingleton<IWeatherForecastProvider>(services => services.GetRequiredService<ScheduleHomeGameCatalog>());
+builder.Services.AddHostedService<HomeGameRefreshWorker>();
 
 // Use Azure SQL when a connection string is configured; otherwise keep the in-memory store
 // (local runs, tests, and the test deployment).

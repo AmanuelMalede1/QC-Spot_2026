@@ -15,10 +15,10 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
         _logger = logger;
     }
 
-    public IReadOnlyList<HomeGame> GetUpcomingGames() => _store.Games.Where(game => !game.IsCompleted).OrderBy(game => game.Start).ToList();
+    public IReadOnlyList<HomeGame> GetUpcomingGames() => _store.Games.Where(game => game.IsActive && !game.IsCompleted).OrderBy(game => game.Start).ToList();
 
     public IReadOnlyList<ParkingSpotListing> GetOpenListings(Team? team = null) => _store.Listings
-        .Where(listing => listing.IsOpen && _store.Games.Any(game => game.Id == listing.HomeGameId && !game.IsCompleted && (!team.HasValue || game.Team == team.Value)))
+        .Where(listing => listing.IsOpen && _store.Games.Any(game => game.Id == listing.HomeGameId && game.IsActive && !game.IsCompleted && (!team.HasValue || game.Team == team.Value)))
         .OrderBy(listing => listing.WalkingDistance)
         .ThenBy(listing => listing.HomeGameId)
         .ToList();
@@ -46,7 +46,7 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
             return false;
         }
         var game = _store.Games.SingleOrDefault(item => item.Id == gameId);
-        if (game is null || game.IsCompleted)
+        if (game is null || !game.IsActive || game.IsCompleted)
         {
             error = "Choose an upcoming home game.";
             return false;

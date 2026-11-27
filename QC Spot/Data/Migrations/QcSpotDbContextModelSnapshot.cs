@@ -60,6 +60,25 @@ namespace QC_Spot.Data.Migrations
                     b.ToTable("Listings", (string)null);
                 });
 
+            modelBuilder.Entity("QC_Spot.Models.ProviderRefreshState", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Provider");
+
+                    b.ToTable("ProviderRefreshStates", (string)null);
+                });
+
             modelBuilder.Entity("QC_Spot.Models.Rating", b =>
                 {
                     b.Property<Guid>("Id")
@@ -125,6 +144,55 @@ namespace QC_Spot.Data.Migrations
                     b.HasIndex("ListingId");
 
                     b.ToTable("Reservations", (string)null);
+                });
+
+            modelBuilder.Entity("QC_Spot.Models.ScheduleSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCanceled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsHome")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("LastUpdated")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Opponent")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("SourceGameId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Stadium")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("Start")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Team")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "Start");
+
+                    b.HasIndex("Source", "SourceGameId")
+                        .IsUnique();
+
+                    b.ToTable("ScheduleSnapshots", (string)null);
                 });
 
             modelBuilder.Entity("QC_Spot.Models.Rating", b =>

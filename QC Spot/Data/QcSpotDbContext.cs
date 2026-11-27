@@ -3,16 +3,36 @@ using QC_Spot.Models;
 
 namespace QC_Spot.Data;
 
-// Listings, reservations, and ratings live in the database. Home games stay in the
-// seeded catalog (with stable IDs) so their weather and start times keep working.
 public sealed class QcSpotDbContext(DbContextOptions<QcSpotDbContext> options) : DbContext(options)
 {
+    public DbSet<ScheduleSnapshot> ScheduleSnapshots => Set<ScheduleSnapshot>();
+    public DbSet<ProviderRefreshState> ProviderRefreshStates => Set<ProviderRefreshState>();
     public DbSet<ParkingSpotListing> Listings => Set<ParkingSpotListing>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Rating> Ratings => Set<Rating>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ScheduleSnapshot>(game =>
+        {
+            game.ToTable("ScheduleSnapshots");
+            game.HasKey(item => item.Id);
+            game.Property(item => item.Id).ValueGeneratedNever();
+            game.Property(item => item.Source).IsRequired();
+            game.Property(item => item.SourceGameId).IsRequired();
+            game.Property(item => item.Opponent).IsRequired();
+            game.Property(item => item.Stadium).IsRequired();
+            game.HasIndex(item => new { item.Source, item.SourceGameId }).IsUnique();
+            game.HasIndex(item => new { item.IsActive, item.Start });
+        });
+
+        modelBuilder.Entity<ProviderRefreshState>(state =>
+        {
+            state.ToTable("ProviderRefreshStates");
+            state.HasKey(item => item.Provider);
+            state.Property(item => item.Provider).ValueGeneratedNever();
+        });
+
         modelBuilder.Entity<ParkingSpotListing>(listing =>
         {
             listing.ToTable("Listings");
