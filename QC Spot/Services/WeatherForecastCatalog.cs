@@ -14,23 +14,29 @@ public sealed class WeatherForecastCatalog(
     WeatherFeedClient client,
     IDbContextFactory<QcSpotDbContext>? contextFactory = null,
     TimeProvider? timeProvider = null,
-    ILogger<WeatherForecastCatalog>? logger = null) : IWeatherForecastProvider
+    ILogger<WeatherForecastCatalog>? logger = null,
+    IOptions<WeatherOptions>? options = null) : IWeatherForecastProvider
 {
     public static readonly TimeSpan MaxForecastAge = TimeSpan.FromHours(12);
-    public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(60);
+
+    // The worker's timer and this throttle share one interval. The margin keeps a timer tick that
+    // lands a few seconds "early" (relative to the recorded fetch time) from being skipped, which
+    // would otherwise push every refresh to two intervals.
+    private static readonly TimeSpan ThrottleMargin = TimeSpan.FromMinutes(1);
 
     private readonly object sync = new();
     private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
+    private readonly TimeSpan refreshInterval = (options?.Value ?? new WeatherOptions()).RefreshInterval;
     private Dictionary<Guid, GameWeatherSnapshot> persisted = new();
-    private bool loaded;
+    private volatile bool loaded;
     private IReadOnlyList<HourlyForecastPeriod>? periods;
     private DateTimeOffset? fetchedUtc;
     private bool lastRefreshFailed;
 
+    // Page-request path: memory only. It never touches the database or weather.gov (FR-013).
     public WeatherForecast? GetForecast(Guid gameId)
     {
-        EnsureLoaded();
-        var game = games.GetGames().SingleOrDefault(item => item.Id == gameId);
+        var game = games.GetGames().FirstOrDefault(item => item.Id == gameId);
         if (game is null || !game.IsActive || game.IsCompleted)
             return null;
 
@@ -88,14 +94,35 @@ public sealed class WeatherForecastCatalog(
         };
     }
 
+    // Loads saved forecasts once, asynchronously, from the background worker (never from a page request).
+    // A database problem is logged and retried on the next refresh instead of breaking the page.
+    public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        if (loaded || contextFactory is null) return;
+        try
+        {
+            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var rows = await db.GameWeatherSnapshots.AsNoTracking().ToDictionaryAsync(item => item.HomeGameId, cancellationToken);
+            lock (sync)
+            {
+                if (periods is null) persisted = rows; // a fresher in-memory forecast always wins
+            }
+            loaded = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logger?.LogWarning("Could not load saved weather forecasts: {ErrorType}", "database");
+        }
+    }
+
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
-        EnsureLoaded();
+        await LoadAsync(cancellationToken);
         var now = clock.GetUtcNow();
         lock (sync)
         {
-            // FR-021: at most one successful refresh per 60 minutes.
-            if (fetchedUtc is DateTimeOffset previous && !lastRefreshFailed && now - previous < RefreshInterval)
+            // FR-021: at most one successful refresh per interval (RefreshMinutes, 60 by default).
+            if (fetchedUtc is DateTimeOffset previous && !lastRefreshFailed && now - previous < refreshInterval - ThrottleMargin)
                 return;
         }
 
@@ -103,9 +130,9 @@ public sealed class WeatherForecastCatalog(
         if (refreshed is null)
         {
             lock (sync) lastRefreshFailed = true;
-            logger?.LogWarning("Weather refresh failed for provider {Provider}: {ErrorType}; keeping previous snapshot",
-                WeatherProvider.Name, "provider-failure");
-            await RecordAsync(now, success: false, rows: null, cancellationToken);
+            // The client already logged the provider failure at Warning; this is detail only.
+            logger?.LogDebug("Keeping previous weather snapshot after {Provider} failure", WeatherProvider.Name);
+            await TryRecordAsync(now, success: false, rows: null, cancellationToken);
             return;
         }
 
@@ -127,7 +154,7 @@ public sealed class WeatherForecastCatalog(
                 LastUpdatedUtc = now
             });
 
-        await RecordAsync(now, success: true, rows, cancellationToken);
+        // Publish to memory first, so a database problem can never hide a fresh forecast.
         lock (sync)
         {
             periods = refreshed;
@@ -135,46 +162,43 @@ public sealed class WeatherForecastCatalog(
             lastRefreshFailed = false;
             persisted = rows;
         }
+
+        await TryRecordAsync(now, success: true, rows, cancellationToken);
     }
 
-    private async Task RecordAsync(DateTimeOffset now, bool success, Dictionary<Guid, GameWeatherSnapshot>? rows, CancellationToken cancellationToken)
+    private async Task TryRecordAsync(DateTimeOffset now, bool success, Dictionary<Guid, GameWeatherSnapshot>? rows, CancellationToken cancellationToken)
     {
         if (contextFactory is null)
             return;
 
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        if (success && rows is not null)
+        try
         {
-            // Forecast rows are derived data and never referenced by listings, so they are replaced wholesale.
-            db.GameWeatherSnapshots.RemoveRange(db.GameWeatherSnapshots);
-            db.GameWeatherSnapshots.AddRange(rows.Values);
-        }
+            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            if (success && rows is not null)
+            {
+                // Forecast rows are derived data and never referenced by listings, so they are replaced wholesale.
+                db.GameWeatherSnapshots.RemoveRange(db.GameWeatherSnapshots);
+                db.GameWeatherSnapshots.AddRange(rows.Values);
+            }
 
-        var state = await db.WeatherRefreshStates.SingleOrDefaultAsync(item => item.Provider == WeatherProvider.Name, cancellationToken)
-            ?? new WeatherRefreshState { Provider = WeatherProvider.Name };
-        state.LastAttemptedUtc = now;
-        if (success)
-        {
-            state.LastSuccessfulUtc = now;
-            state.LastErrorCategory = null;
+            var state = await db.WeatherRefreshStates.SingleOrDefaultAsync(item => item.Provider == WeatherProvider.Name, cancellationToken)
+                ?? new WeatherRefreshState { Provider = WeatherProvider.Name };
+            state.LastAttemptedUtc = now;
+            if (success)
+            {
+                state.LastSuccessfulUtc = now;
+                state.LastErrorCategory = null;
+            }
+            else
+            {
+                state.LastErrorCategory = "provider-failure";
+            }
+            if (db.Entry(state).State == EntityState.Detached) db.WeatherRefreshStates.Add(state);
+            await db.SaveChangesAsync(cancellationToken);
         }
-        else
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            state.LastErrorCategory = "provider-failure";
-        }
-        if (db.Entry(state).State == EntityState.Detached) db.WeatherRefreshStates.Add(state);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void EnsureLoaded()
-    {
-        if (loaded || contextFactory is null) return;
-        lock (sync)
-        {
-            if (loaded) return;
-            using var db = contextFactory.CreateDbContext();
-            persisted = db.GameWeatherSnapshots.AsNoTracking().ToDictionary(item => item.HomeGameId);
-            loaded = true;
+            logger?.LogWarning("Could not save weather refresh to the database: {ErrorType}", "database");
         }
     }
 }
@@ -186,22 +210,31 @@ public sealed class WeatherRefreshWorker(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(Math.Max(1, options.Value.RefreshMinutes)));
-        do
+        using var timer = new PeriodicTimer(options.Value.RefreshInterval);
+        try
         {
-            try
+            // Load saved forecasts off the request path before the first refresh.
+            await catalog.LoadAsync(stoppingToken);
+            do
             {
-                await catalog.RefreshAsync(stoppingToken);
+                try
+                {
+                    await catalog.RefreshAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning("Weather refresh failed with {ErrorType}; keeping previous snapshot", ex.GetType().Name);
+                }
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break; // CHK030: clean shutdown, no error log
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning("Weather refresh failed with {ErrorType}; keeping previous snapshot", ex.GetType().Name);
-            }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
-        while (await timer.WaitForNextTickAsync(stoppingToken));
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // CHK030: clean shutdown, no error log.
+        }
     }
 }

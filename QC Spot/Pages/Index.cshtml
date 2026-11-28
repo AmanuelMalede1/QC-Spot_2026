@@ -40,7 +40,8 @@
                         <h3 class="h5">@game.DisplayTeam vs. @game.Opponent</h3>
                         <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@game.Start.ToString("o")">@ScheduleTime.FormatEastern(game.Start)</time></p>
                         <p class="text-secondary mb-0">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
-                        <p class="small mb-0 weather" aria-label="Game-time weather">
+                        <p class="small mb-0 weather">
+                            <span class="visually-hidden">Game-time weather:</span>
                             @foreach (var line in Model.WeatherLines(game.Id))
                             {
                                 <span class="d-block">@line</span>
@@ -99,7 +100,8 @@
                                 <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
                             </div>
                             <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles to @spot.Game.Stadium · @spot.AvailableSpaces available</p>
-                            <p class="small mb-1 weather" aria-label="Game-time weather">
+                            <p class="small mb-1 weather">
+                                <span class="visually-hidden">Game-time weather:</span>
                                 @foreach (var line in WeatherDisplay.Lines(spot.Weather))
                                 {
                                     <span class="d-block">@line</span>

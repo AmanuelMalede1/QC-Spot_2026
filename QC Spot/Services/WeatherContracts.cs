@@ -38,9 +38,15 @@ public sealed class WeatherOptions
 {
     public string Endpoint { get; set; } = WeatherProvider.Endpoint;
     public string ApplicationName { get; set; } = "QC Spot";
-    public string Contact { get; set; } = "weather@example.invalid";
+    // No default: without a real contact (Azure setting Weather__Contact or user secrets)
+    // no request is sent to weather.gov (FR-002).
+    public string Contact { get; set; } = string.Empty;
     public int TimeoutSeconds { get; set; } = 10;
     public int RefreshMinutes { get; set; } = 60;
+    // Pause before the single retry; a Retry-After header from weather.gov wins (capped at 30s).
+    public double RetryDelaySeconds { get; set; } = 2;
+
+    public TimeSpan RefreshInterval => TimeSpan.FromMinutes(Math.Max(1, RefreshMinutes));
 }
 
 public sealed record HourlyForecastPeriod(

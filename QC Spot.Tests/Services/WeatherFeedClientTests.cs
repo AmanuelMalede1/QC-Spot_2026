@@ -35,6 +35,47 @@ public sealed class WeatherFeedClientTests
     }
 
     [TestMethod]
+    public async Task DefaultSettingsHaveNoContactSoNoRequestIsSent()
+    {
+        var handler = new ScriptedWeatherHandler(WeatherTestData.Json(WeatherTestData.Forecast()));
+        var defaults = new WeatherOptions { Endpoint = "https://weather.example.test/hourly" };
+
+        Assert.AreEqual(string.Empty, defaults.Contact);
+        Assert.IsNull(await WeatherTestData.Client(handler, defaults).GetHourlyForecastAsync(CancellationToken.None));
+        Assert.AreEqual(0, handler.Calls);
+    }
+
+    [TestMethod]
+    public void RetryWaitsTheConfiguredPauseOrRetryAfterCappedAtThirtySeconds()
+    {
+        var settings = new WeatherOptions { RetryDelaySeconds = 2 };
+
+        Assert.AreEqual(TimeSpan.FromSeconds(2), WeatherFeedClient.RetryDelay(settings, null));
+        Assert.AreEqual(TimeSpan.FromSeconds(5), WeatherFeedClient.RetryDelay(settings, TimeSpan.FromSeconds(5)));
+        Assert.AreEqual(TimeSpan.FromSeconds(30), WeatherFeedClient.RetryDelay(settings, TimeSpan.FromMinutes(5)));
+    }
+
+    [TestMethod]
+    public async Task RetryHonorsRetryAfterFromTooManyRequests()
+    {
+        var handler = new ScriptedWeatherHandler(
+            () =>
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMilliseconds(300));
+                return response;
+            },
+            WeatherTestData.Json(WeatherTestData.Forecast(WeatherTestData.Period(Hour))));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var periods = await WeatherTestData.Client(handler).GetHourlyForecastAsync(CancellationToken.None);
+
+        Assert.IsNotNull(periods);
+        Assert.AreEqual(2, handler.Calls);
+        Assert.IsTrue(watch.Elapsed >= TimeSpan.FromMilliseconds(250), $"retried after {watch.Elapsed}");
+    }
+
+    [TestMethod]
     public async Task NonTransientStatusIsNotRetried()
     {
         var handler = new ScriptedWeatherHandler(WeatherTestData.Status(HttpStatusCode.NotFound));

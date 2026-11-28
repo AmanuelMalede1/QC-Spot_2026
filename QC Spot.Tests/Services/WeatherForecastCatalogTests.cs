@@ -96,7 +96,7 @@ public sealed class WeatherForecastCatalogTests
     }
 
     [TestMethod]
-    public async Task RefreshMakesAtMostOneRequestPerSixtyMinutes()
+    public async Task RefreshMakesAtMostOneRequestPerInterval()
     {
         var hour = WeatherTestData.NextDayHour();
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
@@ -104,13 +104,78 @@ public sealed class WeatherForecastCatalogTests
         var weather = new WeatherForecastCatalog(await WeatherTestData.GamesAsync(), WeatherTestData.Client(handler), timeProvider: clock);
 
         await weather.RefreshAsync(CancellationToken.None);
-        clock.Current = clock.Current.AddMinutes(59);
+        clock.Current = clock.Current.AddMinutes(30);
+        await weather.RefreshAsync(CancellationToken.None);
+        clock.Current = clock.Current.AddMinutes(28); // 58 minutes after the fetch
+        await weather.RefreshAsync(CancellationToken.None);
+        Assert.AreEqual(1, handler.Calls);
+    }
+
+    [TestMethod]
+    public async Task TimerTickSlightlyUnderTheIntervalStillRefreshes()
+    {
+        // The worker's timer starts before the first fetch records its time, so the next tick
+        // arrives a few seconds short of 60 minutes after it. It must refresh, not wait a second hour.
+        var hour = WeatherTestData.NextDayHour();
+        var timerStart = DateTimeOffset.UtcNow;
+        var clock = new FixedTimeProvider(timerStart.AddSeconds(5));
+        var handler = new ScriptedWeatherHandler(WeatherTestData.Json(WeatherTestData.Day(hour)));
+        var weather = new WeatherForecastCatalog(await WeatherTestData.GamesAsync(), WeatherTestData.Client(handler), timeProvider: clock);
+        await weather.RefreshAsync(CancellationToken.None);
+
+        clock.Current = timerStart.AddMinutes(60); // next timer tick: 59m55s after the fetch
+        await weather.RefreshAsync(CancellationToken.None);
+
+        Assert.AreEqual(2, handler.Calls);
+    }
+
+    [TestMethod]
+    public async Task RefreshIntervalComesFromConfiguredRefreshMinutes()
+    {
+        var hour = WeatherTestData.NextDayHour();
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        var handler = new ScriptedWeatherHandler(WeatherTestData.Json(WeatherTestData.Day(hour)));
+        var settings = WeatherTestData.Options();
+        settings.RefreshMinutes = 30;
+        var weather = new WeatherForecastCatalog(await WeatherTestData.GamesAsync(), WeatherTestData.Client(handler, settings),
+            timeProvider: clock, options: Microsoft.Extensions.Options.Options.Create(settings));
+
+        await weather.RefreshAsync(CancellationToken.None);
+        clock.Current = clock.Current.AddMinutes(28);
         await weather.RefreshAsync(CancellationToken.None);
         Assert.AreEqual(1, handler.Calls);
 
-        clock.Current = clock.Current.AddMinutes(1);
+        clock.Current = clock.Current.AddMinutes(2);
         await weather.RefreshAsync(CancellationToken.None);
         Assert.AreEqual(2, handler.Calls);
+    }
+
+    [TestMethod]
+    public async Task DatabaseFailureNeverHidesAFreshForecast()
+    {
+        var hour = WeatherTestData.NextDayHour();
+        var games = await WeatherTestData.GamesAsync(("g", hour.AddHours(2)));
+        var database = new FailingDbContextFactory();
+        var weather = new WeatherForecastCatalog(games, WeatherTestData.Client(new ScriptedWeatherHandler(WeatherTestData.Json(WeatherTestData.Day(hour)))), database);
+
+        await weather.RefreshAsync(CancellationToken.None); // load and save both fail
+
+        var forecast = weather.GetForecast(WeatherTestData.GameId("g"))!;
+        Assert.AreEqual("Hour 2", forecast.ShortForecast);
+        Assert.IsFalse(forecast.IsRetained);
+        Assert.IsTrue(database.Attempts >= 2);
+    }
+
+    [TestMethod]
+    public async Task PageReadsNeverTouchTheDatabase()
+    {
+        var hour = WeatherTestData.NextDayHour();
+        var games = await WeatherTestData.GamesAsync(("g", hour.AddHours(2)));
+        var database = new FailingDbContextFactory();
+        var weather = new WeatherForecastCatalog(games, WeatherTestData.Client(new ScriptedWeatherHandler(WeatherTestData.Json(WeatherTestData.Day(hour)))), database);
+
+        Assert.IsNull(weather.GetForecast(WeatherTestData.GameId("g")));
+        Assert.AreEqual(0, database.Attempts);
     }
 
     [TestMethod]
@@ -213,5 +278,8 @@ public sealed class WeatherForecastCatalogTests
         StringAssert.Contains(page, "Model.WeatherLines(game.Id)");
         StringAssert.Contains(page, "WeatherDisplay.Lines(spot.Weather)");
         Assert.IsFalse(page.Contains("Weather updates are available on parking listings"));
+        // Screen readers ignore aria-label on <p>; the cards use a visually hidden prefix instead.
+        Assert.AreEqual(2, page.Split("<span class=\"visually-hidden\">Game-time weather:</span>").Length - 1);
+        Assert.IsFalse(page.Contains("aria-label=\"Game-time weather\""));
     }
 }

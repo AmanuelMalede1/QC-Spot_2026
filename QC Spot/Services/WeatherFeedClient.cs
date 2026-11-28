@@ -25,6 +25,7 @@ public sealed class WeatherFeedClient(
         {
             string errorType;
             int? statusCode = null;
+            TimeSpan? retryAfter = null;
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, settings.Endpoint);
@@ -44,6 +45,7 @@ public sealed class WeatherFeedClient(
 
                 errorType = "http-status";
                 statusCode = (int)response.StatusCode;
+                retryAfter = response.Headers.RetryAfter?.Delta;
                 if (!IsTransient(response.StatusCode))
                 {
                     Log(attempt, errorType, statusCode);
@@ -69,9 +71,21 @@ public sealed class WeatherFeedClient(
             }
 
             Log(attempt, errorType, statusCode);
+            if (attempt == 1)
+                await Task.Delay(RetryDelay(settings, retryAfter), cancellationToken); // cancellation still stops at once
         }
 
         return null;
+    }
+
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
+
+    // Retry-After from weather.gov (e.g. with a 429) wins over the configured pause, capped so a
+    // refresh can't stall for long.
+    public static TimeSpan RetryDelay(WeatherOptions settings, TimeSpan? retryAfter)
+    {
+        var delay = retryAfter ?? TimeSpan.FromSeconds(Math.Max(0, settings.RetryDelaySeconds));
+        return delay < TimeSpan.Zero ? TimeSpan.Zero : delay > MaxRetryDelay ? MaxRetryDelay : delay;
     }
 
     // CHK019: provider, attempt, error type, and status code only — no URLs, contact, bodies, or exception text.

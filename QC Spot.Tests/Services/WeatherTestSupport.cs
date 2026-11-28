@@ -33,7 +33,8 @@ internal static class WeatherTestData
     {
         Endpoint = "https://weather.example.test/hourly",
         ApplicationName = "QC Spot",
-        Contact = contact
+        Contact = contact,
+        RetryDelaySeconds = 0
     };
 
     public static WeatherFeedClient Client(HttpMessageHandler handler, WeatherOptions? options = null, TimeSpan? timeout = null) =>
@@ -80,4 +81,22 @@ internal static class WeatherTestData
     }
 
     public static Guid GameId(string id) => HomeGameIdentity.Create(ScheduleProviders.Reds, id);
+}
+
+// Simulates Azure SQL being down: every attempt to open a context fails.
+internal sealed class FailingDbContextFactory : Microsoft.EntityFrameworkCore.IDbContextFactory<QC_Spot.Data.QcSpotDbContext>
+{
+    public int Attempts { get; private set; }
+
+    public QC_Spot.Data.QcSpotDbContext CreateDbContext()
+    {
+        Attempts++;
+        throw new InvalidOperationException("database unavailable");
+    }
+
+    public Task<QC_Spot.Data.QcSpotDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+    {
+        Attempts++;
+        throw new InvalidOperationException("database unavailable");
+    }
 }

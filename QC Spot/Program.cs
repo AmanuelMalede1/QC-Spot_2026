@@ -8,24 +8,31 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.Configure<WeatherOptions>(builder.Configuration.GetSection("Weather"));
+
+// The schedule and weather clients live inside singletons, so each keeps one handler for the app's
+// lifetime. Recycling pooled connections every 15 minutes lets DNS changes for the providers be
+// picked up anyway (the usual IHttpClientFactory pitfall).
+static SocketsHttpHandler RecyclingHandler() => new() { PooledConnectionLifetime = TimeSpan.FromMinutes(15) };
+
 // The User-Agent is added per request by WeatherFeedClient so it is on every attempt (FR-002).
 builder.Services.AddHttpClient<WeatherFeedClient>((services, client) =>
 {
     var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<WeatherOptions>>().Value;
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-});
+}).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddSingleton<SeededHomeGameCatalog>();
-builder.Services.AddHttpClient<MlbRedsScheduleClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<MlbRedsScheduleClient>(client => client.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddHttpClient("espn-bengals", client =>
 {
     client.BaseAddress = new Uri("https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/cin/schedule");
     client.Timeout = TimeSpan.FromSeconds(10);
-});
+}).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddHttpClient("espn-fc-cincinnati", client =>
 {
     client.BaseAddress = new Uri("https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/18267/schedule");
     client.Timeout = TimeSpan.FromSeconds(10);
-});
+}).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddSingleton<IScheduleProviderClient>(services => services.GetRequiredService<MlbRedsScheduleClient>());
 builder.Services.AddSingleton<IScheduleProviderClient>(services =>
 {
