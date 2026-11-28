@@ -28,12 +28,21 @@ public sealed class NeighborhoodInsightsCatalog(
         {
             if (loaded)
                 return;
-            loaded = true;
         }
 
+        // Only mark the catalog as loaded after the read succeeds, so a failed load
+        // (for example, the database being briefly unreachable) can be retried later.
         var persisted = await snapshotStore.LoadAsync(cancellationToken);
         lock (stateLock)
         {
+            if (loaded)
+                return;
+            loaded = true;
+
+            // A refresh that finished while the snapshot was loading is newer, so keep it.
+            if (state.HasSnapshot)
+                return;
+
             if (persisted.Rows.Count > 0 || persisted.State is not null)
             {
                 refreshState = persisted.State ?? refreshState;
@@ -59,7 +68,7 @@ public sealed class NeighborhoodInsightsCatalog(
             var feed = await client.GetInsightsAsync(cancellationToken);
             if (feed is null)
             {
-                RetainStale(attemptTime, "provider-unavailable");
+                await RetainStaleAsync(attemptTime, "provider-unavailable", cancellationToken);
                 return;
             }
 
@@ -76,6 +85,8 @@ public sealed class NeighborhoodInsightsCatalog(
             {
                 state = new(rows, attemptTime, false, true);
                 refreshState = nextState;
+                // Fresh rows replace anything stored, so there is no snapshot left to load.
+                loaded = true;
             }
             logger.LogInformation("RefreshSucceeded {provider} {attempt} {eventCategory} {skippedCount}",
                 ProviderName, 1, "refresh", Math.Max(0, feed.Count - rows.Count));
@@ -133,12 +144,13 @@ public sealed class NeighborhoodInsightsCatalog(
             .ToArray();
     }
 
-    private void RetainStale(DateTimeOffset attemptedAt, string errorCategory)
+    private async Task RetainStaleAsync(DateTimeOffset attemptedAt, string errorCategory, CancellationToken cancellationToken)
     {
         NeighborhoodInsightsView current;
+        NeighborhoodInsightRefreshState failedState;
         lock (stateLock)
         {
-            refreshState = new()
+            failedState = new()
             {
                 Provider = ProviderName,
                 LastAttemptedUtc = attemptedAt,
@@ -146,6 +158,7 @@ public sealed class NeighborhoodInsightsCatalog(
                 LastErrorCategory = errorCategory,
                 SnapshotUpdatedAtUtc = refreshState.SnapshotUpdatedAtUtc
             };
+            refreshState = failedState;
             current = state;
             state = current.HasSnapshot
                 ? current with { IsStale = true }
@@ -158,5 +171,17 @@ public sealed class NeighborhoodInsightsCatalog(
         else
             logger.LogWarning("DataUnavailable {provider} {eventCategory} {errorCategory}",
                 ProviderName, "refresh", errorCategory);
+
+        // Save the failed attempt too, so the stored state shows the last attempt and its error,
+        // not only the last success. The stored rows are left as they are.
+        try
+        {
+            await snapshotStore.SaveStateAsync(failedState, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError("SnapshotSaveFailed {provider} {eventCategory} {errorCategory}",
+                ProviderName, "persistence", "save-state");
+        }
     }
 }
