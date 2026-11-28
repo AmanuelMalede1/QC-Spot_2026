@@ -40,7 +40,7 @@ public sealed class NeighborhoodInsightsConvergenceTests
     }
 
     [TestMethod]
-    public async Task T046_PageGetDoesNotLoadPersistence()
+    public void T046_PageGetDoesNotLoadPersistence()
     {
         var marketplace = new QcSpotMarketplace(new InMemoryQcSpotStore(new SeededHomeGameCatalog()), new SeededHomeGameCatalog(), NullLogger<QcSpotMarketplace>.Instance);
         var factory = new CountingNeighborhoodInsightsFactory();
@@ -49,9 +49,9 @@ public sealed class NeighborhoodInsightsConvergenceTests
             new NeighborhoodInsightsSnapshotStore(factory),
             TimeProvider.System,
             NullLogger<NeighborhoodInsightsCatalog>.Instance);
-        var model = new IndexModel(marketplace, catalog);
+        var model = new IndexModel(marketplace, new FakeAddressGeocoder(), catalog);
 
-        await model.OnGetAsync();
+        model.OnGet();
 
         Assert.AreEqual(0, factory.Calls);
     }
