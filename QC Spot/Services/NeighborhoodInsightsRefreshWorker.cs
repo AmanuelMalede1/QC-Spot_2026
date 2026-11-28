@@ -9,25 +9,33 @@ public sealed class NeighborhoodInsightsRefreshWorker(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // A failed snapshot load must not stop the host (BackgroundService exceptions stop the app by default);
-        // the first refresh below still fills the section from the live feed.
+        await LoadSafely(stoppingToken);
+        await RefreshSafely(stoppingToken);
+        using var timer = new PeriodicTimer(options.Value.RefreshInterval);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            // Retries a snapshot load that failed earlier; does nothing once a load or refresh has succeeded.
+            await LoadSafely(stoppingToken);
+            await RefreshSafely(stoppingToken);
+        }
+    }
+
+    // A failed snapshot load must not stop the host (BackgroundService exceptions stop the app by default);
+    // the refresh that follows still fills the section from the live feed.
+    private async Task LoadSafely(CancellationToken cancellationToken)
+    {
         try
         {
-            await catalog.LoadAsync(stoppingToken);
+            await catalog.LoadAsync(cancellationToken);
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return;
         }
         catch (Exception)
         {
             logger.LogError("SnapshotLoadFailed {provider} {eventCategory} {errorCategory}",
                 NeighborhoodInsightsOptions.ProviderName, "persistence", "load");
         }
-        await RefreshSafely(stoppingToken);
-        using var timer = new PeriodicTimer(options.Value.RefreshInterval);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-            await RefreshSafely(stoppingToken);
     }
 
     private async Task RefreshSafely(CancellationToken cancellationToken)
