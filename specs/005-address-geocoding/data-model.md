@@ -10,7 +10,7 @@ Existing entity extended with:
 | `MatchedAddress` | string? | Yes after successful geocode | Nullable column | Census standardized address shown as confirmation. |
 | `Latitude` | double? | Yes after successful geocode | Nullable column | Census `coordinates.y`; nullable for legacy listings. |
 | `Longitude` | double? | Yes after successful geocode | Nullable column | Census `coordinates.x`; nullable for legacy listings. |
-| `WalkingDistance` | decimal | Yes | Existing column | Haversine distance in miles to fixed Fountain Square reference point. |
+| `WalkingDistance` | decimal | Yes | Existing column | Straight-line (Haversine) distance in miles to the fixed Fountain Square reference point. Name kept for backward compatibility; it is not a walking route. |
 
 New listings are created only after all three resolved fields are available and the point is within 10 miles. Existing listings remain readable with null location fields.
 

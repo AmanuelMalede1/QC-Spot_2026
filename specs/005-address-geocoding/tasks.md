@@ -5,8 +5,8 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Add address-geocoder configuration defaults for the Census endpoint and bounded timeout in `QC Spot/appsettings.json` and `QC Spot/appsettings.Development.json` without including secrets or homeowner data.
-- [ ] T002 [P] Add the geocoding service and test file locations to the project structure using existing SDK conventions in `QC Spot/QC Spot.csproj` and `QC Spot.Tests/QC Spot.Tests.csproj`; do not add package references.
+- [ ] T001 [P] Add address-geocoder configuration defaults for the Census endpoint (`https://geocoding.geo.census.gov/geocoder`) and a 4-second timeout (`TimeoutSeconds: 4`) in `QC Spot/appsettings.json` and `QC Spot/appsettings.Development.json` without including secrets or homeowner data.
+- [ ] T002 [P] Confirm no project-file or package-reference changes are needed (SDK-style projects include new `.cs` files automatically); do not add package references.
 - [ ] T003 [P] Record the fixed Fountain Square reference-point policy, ten-mile boundary, and privacy-safe logging rule in `specs/005-address-geocoding/research.md` and `specs/005-address-geocoding/quickstart.md`.
 
 ## Phase 2: Foundational
@@ -49,7 +49,7 @@
 
 ### Tests first
 
-- [ ] T021 [P] [US2] Add no-match and empty-address tests in `QC Spot.Tests/Pages/IndexListingTests.cs` asserting `We couldn't find that address`, no persistence, and no geocoder call for whitespace-only input.
+- [ ] T021 [P] [US2] Add no-match and empty-address tests in `QC Spot.Tests/Pages/IndexListingTests.cs` asserting `We couldn't find that address` and no persistence for a no-match result, and asserting `Enter your street address` with no geocoder call for empty and whitespace-only input (e.g. `"   "`).
 - [ ] T022 [P] [US2] Add the ten-mile boundary tests in `QC Spot.Tests/Services/DistanceCalculatorTests.cs` and `QC Spot.Tests/Pages/IndexListingTests.cs` asserting a point at or within 10 miles is accepted and a point beyond 10 miles shows `QC Spot only lists driveways in the Cincinnati area` without persistence.
 - [ ] T023 [P] [US2] Add invalid-coordinate and malformed-response tests in `QC Spot.Tests/Services/CensusGeocoderTests.cs` asserting the outcome is unavailable and no invalid location reaches marketplace persistence.
 
@@ -68,7 +68,7 @@
 
 ### Tests first
 
-- [ ] T028 [P] [US3] Add timeout and non-success HTTP tests in `QC Spot.Tests/Services/CensusGeocoderTests.cs` asserting bounded failure classification and no address-bearing logs.
+- [ ] T028 [P] [US3] Add timeout and non-success HTTP tests in `QC Spot.Tests/Services/CensusGeocoderTests.cs` using a deterministic delaying handler to prove the configured 4-second timeout maps to Unavailable, asserting bounded failure classification and no address-bearing logs.
 - [ ] T029 [P] [US3] Add page failure-flow tests in `QC Spot.Tests/Pages/IndexListingTests.cs` asserting `We couldn't check your address right now. Please try again.`, preserved other form values, and zero listings.
 - [ ] T030 [P] [US3] Add privacy regression tests in `QC Spot.Tests/Integration/ListingGeocodingTests.cs` using a unique homeowner address and captured logs to assert the typed address, matched address, and geocoder URL never occur in log messages.
 
@@ -83,6 +83,9 @@
 - [ ] T034 [P] Run existing reservation and rating tests in `QC Spot.Tests/Pages/IndexReservationTests.cs` and `QC Spot.Tests/Pages/IndexRatingTests.cs` to confirm unchanged behavior.
 - [ ] T035 [P] Run team-filter and JSON-feed tests in `QC Spot.Tests/Pages/IndexAvailabilityTests.cs` and `QC Spot.Tests/Integration/OpenSpotsFeedTests.cs` to confirm parameterless projections remain unchanged.
 - [ ] T036 [P] Run schedule, weather, and responsive page tests in `QC Spot.Tests/Integration/` to confirm unrelated page behavior and accessibility remain unchanged.
+- [ ] T042 [P] Add README acceptance tests in `QC Spot.Tests/Pages/IndexListingGeocodingAcceptanceTests.cs` for README Requirement 104.0 example 5.1 ("412 Elm St, Cincinnati, OH 45220", 2 spaces, $30, Bengals game → saved with geocoder coordinates and shown under the host's listings) and example 5.2 ("123 Nowhere Rd" no match → "We couldn't find that address", nothing saved), using a fake `IAddressGeocoder` (SC-003).
+- [ ] T043 [P] Add legacy-compatibility tests in `QC Spot.Tests/Services/SqlQcSpotStoreTests.cs` and `QC Spot.Tests/Services/InMemoryQcSpotStoreTests.cs` confirming a listing with null `Latitude`, `Longitude`, and `MatchedAddress` still loads, appears on the home page and open-spots feed, and can be reserved; and that existing listing validation messages are unchanged.
+- [ ] T044 [US1] Add a success-message test in `QC Spot.Tests/Pages/IndexListingTests.cs` asserting `TempData["Success"]` after `OnPostListAsync` includes the matched address (FR-013).
 - [ ] T037 Run the complete `QC Spot.Tests/QC Spot.Tests.csproj` suite and resolve failures without weakening existing assertions or changing out-of-scope behavior.
 
 ## Phase 7: Polish and Cross-Cutting Validation

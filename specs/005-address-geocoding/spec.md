@@ -16,7 +16,7 @@
 
 ### User Story 1 - Save a listing with coordinates (Priority: P1)
 
-As a homeowner, I want the address I enter for my driveway to be located on the map automatically so that fans can see where my spot is relative to the stadium.
+As a homeowner, I want the address I enter for my driveway to be located on the map automatically so that fans can see how far my spot is from downtown Cincinnati (the Fountain Square reference point).
 
 **Why this priority**: This is the core of the feature. Without coordinates, a listing cannot be placed by location or protected by approximate location later (Requirement 105.0).
 
@@ -78,12 +78,14 @@ As a homeowner, I want the form to keep my entries and tell me to try again if t
 - **FR-003**: System MUST store the geocoder's matched (standardized) address in addition to the address the host typed, and MUST NOT overwrite the typed address.
 - **FR-004**: System MUST show "We couldn't find that address" and MUST NOT save the listing when the geocoder returns no matches.
 - **FR-005**: System MUST reject matches more than 10 miles from Fountain Square in downtown Cincinnati with "QC Spot only lists driveways in the Cincinnati area" and MUST NOT save the listing.
-- **FR-006**: System MUST validate that the address is not empty before calling the geocoder.
-- **FR-007**: System MUST apply a request timeout to geocoder calls and MUST show "We couldn't check your address right now. Please try again." on timeout, non-success status, or unreadable response, without saving the listing.
+- **FR-006**: System MUST reject an address that is empty or contains only whitespace (checked after trimming) with "Enter your street address" and MUST NOT call the geocoder.
+- **FR-007**: System MUST apply a 4-second request timeout (configurable) to geocoder calls and MUST show "We couldn't check your address right now. Please try again." on timeout, non-success status, or unreadable response, without saving the listing.
 - **FR-008**: System MUST keep the host's other form entries (spaces, price, game) when the address step fails.
 - **FR-009**: System MUST log geocoder failures without logging the full street address.
 - **FR-010**: The geocoder base URL and timeout MUST be configurable, and the geocoder MUST be replaceable with a test double so tests do not call the live service.
 - **FR-011**: Existing listing, reservation, and persistence behavior MUST remain unchanged apart from the new location fields; this feature does not add a new storage system.
+- **FR-013**: After a successful listing, the existing post-redirect success message MUST include the geocoder's matched address (for example "Your parking spot is now listed at 412 ELM ST, CINCINNATI, OH, 45220.").
+- **FR-014**: The existing `WalkingDistance` field MUST store the straight-line (Haversine) distance in miles from Fountain Square; the field name is kept for backward compatibility.
 - **FR-012**: System MUST use one fixed Fountain Square coordinate as the destination for all address-distance calculations, rather than geocoding each stadium separately.
 
 ### Key Entities
@@ -96,7 +98,7 @@ As a homeowner, I want the form to keep my entries and tell me to try again if t
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of listings saved after this feature ships have latitude and longitude.
+- **SC-001**: 100% of listings created after this feature ships have latitude and longitude; listings created before it may have none and remain readable.
 - **SC-002**: A host submitting a valid Cincinnati address gets a saved listing or an error message within 5 seconds.
 - **SC-003**: README examples 5.1 and 5.2 pass as automated acceptance tests using a stubbed geocoder.
 - **SC-004**: When the geocoder is unavailable, no listing is saved and the page never shows an unhandled error.

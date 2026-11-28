@@ -103,7 +103,7 @@ QC Spot.Tests/
 3. `CensusAddressGeocoder` sends `GET {BaseUrl}/locations/onelineaddress?address={encoded}&benchmark=Public_AR_Current&format=json` with the configured timeout.
 4. The parser reads only `result.addressMatches[0]`: `matchedAddress`, `coordinates.y` (latitude), `coordinates.x` (longitude), and validates them.
 5. `CincinnatiServiceArea` computes the Haversine distance in miles to Fountain Square; more than 10 miles maps to `OutsideArea`.
-6. On `Found`, the handler passes latitude, longitude, matched address, and distance to `QcSpotMarketplace.TryCreateListing`; the listing is saved and the matched address is shown as confirmation.
+6. On `Found`, the handler passes latitude, longitude, matched address, and distance to `QcSpotMarketplace.TryCreateListing`; the listing is saved, and the existing `TempData["Success"]` message shown after the redirect includes the matched address (FR-013).
 7. On any other result, the handler adds the exact spec message to `ModelState`, returns the page with the submitted values, and does not call `TryCreateListing`.
 
 ### Result mapping
@@ -116,6 +116,8 @@ QC Spot.Tests/
 | Timeout, non-success status, malformed JSON, missing/invalid fields | Unavailable | We couldn't check your address right now. Please try again. | No |
 
 ### Persistence
+
+`WalkingDistance` keeps its name for backward compatibility but now stores the straight-line Haversine distance in miles from Fountain Square, calculated by the app instead of typed by the host (FR-014).
 
 Additive EF migration adds nullable `Latitude` (float), `Longitude` (float), and `MatchedAddress` (nvarchar) to `Listings`. Existing rows keep nulls and remain readable by reservations, ratings, team filter, schedules, weather, and the open-spots feed. `Address` is never modified by the geocoder. Applied by the existing `Database.Migrate()` at startup.
 
