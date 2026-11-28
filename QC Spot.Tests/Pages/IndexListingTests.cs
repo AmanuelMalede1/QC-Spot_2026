@@ -245,6 +245,38 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
+    public async Task BlankAddressStillShowsOtherFieldErrors()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var geocoder = new FakeAddressGeocoder();
+        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        {
+            ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "  ",
+            ["Listing.TotalSpaces"] = "Invalid", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
+        }, geocoder);
+
+        await model.OnPostListAsync();
+
+        var addressErrors = model.ModelState["Listing.Address"]!.Errors.Select(error => error.ErrorMessage).ToList();
+        CollectionAssert.AreEqual(new[] { "Enter your street address" }, addressErrors);
+        Assert.IsTrue(model.ModelState["Listing.TotalSpaces"]!.Errors.Count > 0, "the spaces error should show in the same pass");
+        Assert.AreEqual(0, geocoder.CallCount);
+        Assert.AreEqual(0, store.Listings.Count);
+    }
+
+    [TestMethod]
+    [DataRow(4, 4)]
+    [DataRow(8, 8)]
+    [DataRow(0, 1)]
+    [DataRow(-3, 1)]
+    public void GeocoderTimeoutUsesConfiguredSeconds(int configured, int expected)
+    {
+        Assert.AreEqual(TimeSpan.FromSeconds(expected), GeocoderOptions.RequestTimeout(new GeocoderOptions { TimeoutSeconds = configured }));
+    }
+
+    [TestMethod]
     public async Task OutsideAreaResultFromGeocoderUsesAreaMessage()
     {
         var catalog = new SeededHomeGameCatalog();

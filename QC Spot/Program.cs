@@ -23,9 +23,10 @@ builder.Services.AddHttpClient<WeatherFeedClient>((services, client) =>
 }).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddHttpClient<IAddressGeocoder, CensusAddressGeocoder>((services, client) =>
 {
+    // FR-007: 4 seconds by default (appsettings), configurable; only a zero or negative value is raised to 1.
+    // CensusAddressGeocoder builds the full request URL from GeocoderOptions.BaseUrl, so no BaseAddress is set.
     var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeocoderOptions>>().Value;
-    client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 1, 4));
+    client.Timeout = GeocoderOptions.RequestTimeout(options);
 }).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddSingleton<SeededHomeGameCatalog>();
 builder.Services.AddHttpClient<MlbRedsScheduleClient>(client => client.Timeout = TimeSpan.FromSeconds(10))

@@ -54,12 +54,12 @@ public class IndexModel(IQcSpotMarketplace marketplace, IAddressGeocoder address
     {
         ClearOtherFormState("Listing");
         await TryUpdateModelAsync(Listing, "Listing");
+        // FR-006: a blank address gets its own message, and the geocoder is never called. Falling through to
+        // the ModelState check below keeps the other field errors (price, spaces, game) visible in the same pass.
         if (string.IsNullOrWhiteSpace(Listing.Address))
         {
             ModelState.Remove("Listing.Address");
             ModelState.AddModelError("Listing.Address", "Enter your street address");
-            LoadPage();
-            return Page();
         }
 
         if (!ModelState.IsValid)

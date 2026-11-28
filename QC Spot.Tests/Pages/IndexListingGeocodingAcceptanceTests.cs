@@ -26,6 +26,11 @@ public sealed class IndexListingGeocodingAcceptanceTests
         Assert.IsInstanceOfType<RedirectToPageResult>(result);
         Assert.AreEqual("412 Elm St, Cincinnati, OH 45220", store.Listings.Single().Address);
         Assert.AreEqual("412 ELM ST, CINCINNATI, OH 45220", store.Listings.Single().MatchedAddress);
+        Assert.AreEqual(39.1018, store.Listings.Single().Latitude);
+        Assert.AreEqual(-84.5120, store.Listings.Single().Longitude);
+        // Spec US1 scenario 1: the saved listing appears in the open parking spots list.
+        model.OnGet();
+        Assert.AreEqual(store.Listings.Single().Id, model.OpenSpots.Single().Id);
     }
 
     [TestMethod]

@@ -24,7 +24,7 @@ As a homeowner, I want the address I enter for my driveway to be located on the 
 
 **Acceptance Scenarios**:
 
-1. **Given** I am logged in as a host, **When** I submit "412 Elm St, Cincinnati, OH 45220", 2 spaces, $30, and the Bengals game, **Then** the listing is saved with the latitude and longitude returned by the geocoder **And** I see it under My Listings.
+1. **Given** I am a homeowner on the QC Spot home page, **When** I submit "412 Elm St, Cincinnati, OH 45220", 2 spaces, $30, and the Bengals game, **Then** the listing is saved with the latitude and longitude returned by the geocoder **And** it appears in the open parking spots list. (QC Spot has no host sign-in or "My Listings" page yet; those belong to a later feature.)
 2. **Given** the geocoder returns a match, **When** the listing is saved, **Then** the standardized matched address from the geocoder is stored alongside the address I typed and shown to me as confirmation.
 3. **Given** the geocoder returns more than one match, **When** I submit the form, **Then** the system uses the first (best) match returned.
 
