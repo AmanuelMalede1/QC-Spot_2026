@@ -140,6 +140,56 @@ public sealed class NeighborhoodInsightsCatalogCoverageTests
         Assert.AreEqual("Clifton", catalog.Current.Items.Single().Neighborhood);
         Assert.IsFalse(catalog.Current.IsStale);
     }
+
+    [TestMethod]
+    public async Task FailedRefreshPersistsLastAttemptAndError()
+    {
+        using var factory = new SqliteNeighborhoodInsightsFactory();
+        var client = new TestNeighborhoodInsightsClient(_ => Task.FromResult<IReadOnlyList<NeighborhoodInsightFeedItem>?>(null));
+        var catalog = new NeighborhoodInsightsCatalog(client, new NeighborhoodInsightsSnapshotStore(factory), TimeProvider.System, NullLogger<NeighborhoodInsightsCatalog>.Instance);
+
+        await catalog.RefreshAsync();
+
+        await using var db = factory.CreateDbContext();
+        var saved = db.NeighborhoodInsightRefreshStates.Single();
+        Assert.AreEqual(NeighborhoodInsightsOptions.ProviderName, saved.Provider);
+        Assert.AreEqual("provider-unavailable", saved.LastErrorCategory);
+        Assert.IsNotNull(saved.LastAttemptedUtc);
+    }
+
+    [TestMethod]
+    public async Task FailedSnapshotLoadCanBeRetried()
+    {
+        using var factory = new SqliteNeighborhoodInsightsFactory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.NeighborhoodInsightSnapshots.Add(new QC_Spot.Models.NeighborhoodInsightSnapshot
+            {
+                Id = 1,
+                Neighborhood = "Clifton",
+                BusinessType = "Restaurant",
+                ReportedCrimes = 2,
+                BuildingPermits = 3,
+                SafetyScore = 80,
+                GrowthScore = 70,
+                OverallScore = 75,
+                SavedAtUtc = DateTimeOffset.UtcNow,
+                SnapshotUpdatedAtUtc = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var client = new TestNeighborhoodInsightsClient(_ => throw new AssertFailedException("provider must not be called"));
+        var store = new NeighborhoodInsightsSnapshotStore(new FailOnceNeighborhoodInsightsFactory(factory));
+        var catalog = new NeighborhoodInsightsCatalog(client, store, TimeProvider.System, NullLogger<NeighborhoodInsightsCatalog>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.LoadAsync());
+        Assert.IsFalse(catalog.Current.HasSnapshot);
+
+        await catalog.LoadAsync();
+
+        Assert.AreEqual("Clifton", catalog.Current.Items.Single().Neighborhood);
+    }
 }
 
 [TestClass]
@@ -226,4 +276,20 @@ internal sealed class FailingNeighborhoodInsightsFactory : Microsoft.EntityFrame
 {
     public QcSpotDbContext CreateDbContext() => throw new InvalidOperationException("database unavailable");
     public Task<QcSpotDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) => throw new InvalidOperationException("database unavailable");
+}
+
+internal sealed class FailOnceNeighborhoodInsightsFactory(Microsoft.EntityFrameworkCore.IDbContextFactory<QcSpotDbContext> inner) : Microsoft.EntityFrameworkCore.IDbContextFactory<QcSpotDbContext>
+{
+    private bool failed;
+
+    public QcSpotDbContext CreateDbContext()
+    {
+        if (!failed)
+        {
+            failed = true;
+            throw new InvalidOperationException("database unavailable");
+        }
+
+        return inner.CreateDbContext();
+    }
 }
