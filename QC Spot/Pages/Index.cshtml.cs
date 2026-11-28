@@ -26,7 +26,7 @@ public class IndexModel(IQcSpotMarketplace marketplace, IAddressGeocoder address
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
     public NeighborhoodInsightsView NeighborhoodInsights { get; private set; } = new([], null, false, false);
     public string? NeighborhoodInsightsUpdatedAtEastern => NeighborhoodInsights.UpdatedAtUtc is DateTimeOffset value
-        ? ScheduleTime.FormatEastern(value) + " ET"
+        ? ScheduleTime.FormatEastern(value)
         : null;
     [BindProperty(SupportsGet = true)]
     public string? Sort { get; set; } = ClosestSort;
