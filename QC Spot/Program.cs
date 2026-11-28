@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.Configure<WeatherOptions>(builder.Configuration.GetSection("Weather"));
+builder.Services.Configure<NeighborhoodInsightsOptions>(builder.Configuration.GetSection(NeighborhoodInsightsOptions.SectionName));
 builder.Services.Configure<GeocoderOptions>(builder.Configuration.GetSection("Geocoder"));
 
 // The schedule and weather clients live inside singletons, so each keeps one handler for the app's
@@ -21,6 +22,17 @@ builder.Services.AddHttpClient<WeatherFeedClient>((services, client) =>
     var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<WeatherOptions>>().Value;
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
 }).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
+builder.Services.AddHttpClient<NeighborhoodInsightsClient>((services, client) =>
+{
+    var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<NeighborhoodInsightsOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.Timeout = options.Timeout;
+}).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
+builder.Services.AddSingleton<INeighborhoodInsightsClient>(services => services.GetRequiredService<NeighborhoodInsightsClient>());
+builder.Services.AddSingleton<NeighborhoodInsightsSnapshotStore>();
+builder.Services.AddSingleton<NeighborhoodInsightsCatalog>();
+builder.Services.AddHostedService<NeighborhoodInsightsRefreshWorker>();
+
 builder.Services.AddHttpClient<IAddressGeocoder, CensusAddressGeocoder>((services, client) =>
 {
     // FR-007: 4 seconds by default (appsettings), configurable; only a zero or negative value is raised to 1.
@@ -117,5 +129,23 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
+
+app.MapGet("/neighborhood-insights.json", (NeighborhoodInsightsCatalog catalog) =>
+{
+    var current = catalog.Current;
+    var response = new NeighborhoodInsightsJsonResponse(
+        current.UpdatedAtUtc,
+        current.IsStale,
+        current.Items.Select(item => new NeighborhoodInsightsJsonItem(
+            item.Neighborhood,
+            item.BusinessType,
+            item.ReportedCrimes,
+            item.BuildingPermits,
+            item.SafetyScore,
+            item.GrowthScore,
+            item.OverallScore,
+            item.SavedAtUtc.ToUniversalTime().ToString("O"))).ToArray());
+    return Results.Json(response);
+});
 
 app.Run();

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["updatedAt", "isStale", "items"],
+  "properties": {
+    "updatedAt": { "type": ["string", "null"], "format": "date-time" },
+    "isStale": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["neighborhood", "businessType", "reportedCrimes", "buildingPermits", "safetyScore", "growthScore", "overallScore", "savedAt"],
+        "properties": {
+          "neighborhood": { "type": "string" },
+          "businessType": { "type": "string" },
+          "reportedCrimes": { "type": "integer" },
+          "buildingPermits": { "type": "integer" },
+          "safetyScore": { "type": "number", "minimum": 0, "maximum": 100 },
+          "growthScore": { "type": "number", "minimum": 0, "maximum": 100 },
+          "overallScore": { "type": "number", "minimum": 0, "maximum": 100 },
+          "savedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

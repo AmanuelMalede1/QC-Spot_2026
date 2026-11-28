@@ -130,6 +130,58 @@
     }
 </section>
 
+<section class="mb-5" aria-labelledby="neighborhood-insights-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 id="neighborhood-insights-heading" class="h3 mb-1">Neighborhood insights</h2>
+            <p class="text-secondary mb-0">Metro Biz Advisor safety and growth signals.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" href="/neighborhood-insights.json">JSON</a>
+    </div>
+    @if (!Model.NeighborhoodInsights.HasSnapshot)
+    {
+        <div class="alert alert-info" role="status">Neighborhood insights are unavailable right now.</div>
+    }
+    else if (Model.NeighborhoodInsights.Items.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No neighborhood insights are available yet.</div>
+    }
+    else
+    {
+        @if (Model.NeighborhoodInsights.IsStale)
+        {
+            <div class="alert alert-warning" role="status">Last updated @Model.NeighborhoodInsightsUpdatedAtEastern</div>
+        }
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <caption class="visually-hidden">Neighborhood safety, growth, and overall scores from Metro Biz Advisor</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Neighborhood</th>
+                        <th scope="col">Business type</th>
+                        <th scope="col">Safety</th>
+                        <th scope="col">Growth</th>
+                        <th scope="col">Overall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var insight in Model.NeighborhoodInsights.Items)
+                    {
+                        <tr>
+                            <th scope="row">@insight.Neighborhood</th>
+                            <td>@insight.BusinessType</td>
+                            <td>@insight.SafetyScore.ToString("0.0")</td>
+                            <td>@insight.GrowthScore.ToString("0.0")</td>
+                            <td>@insight.OverallScore.ToString("0.0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-secondary mb-0">Source: Metro Biz Advisor · Data as of @Model.NeighborhoodInsightsUpdatedAtEastern</p>
+    }
+</section>
+
 <section class="border rounded-4 p-4 mb-5" aria-labelledby="cancel-heading">
     <h2 id="cancel-heading" class="h3">Cancel a parking reservation</h2>
     <p class="text-secondary">Enter the confirmation ID and email address used when you made the reservation.</p>
