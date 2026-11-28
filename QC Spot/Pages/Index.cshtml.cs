@@ -6,8 +6,9 @@ using QC_Spot.Services;
 
 namespace QC_Spot.Pages;
 
-public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
+public class IndexModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCatalog? neighborhoodInsights = null) : PageModel
 {
+    private readonly NeighborhoodInsightsCatalog insights = neighborhoodInsights ?? CreateFallbackCatalog();
     public const string ClosestSort = "distance";
     public const string PriceLowToHighSort = "price-asc";
     public const string PriceHighToLowSort = "price-desc";
@@ -22,6 +23,7 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
 
     public IReadOnlyList<HomeGame> UpcomingGames { get; private set; } = [];
     public IReadOnlyList<PublicSpotProjection> OpenSpots { get; private set; } = [];
+    public NeighborhoodInsightsView NeighborhoodInsights { get; private set; } = new([], null, false, false);
     [BindProperty(SupportsGet = true)]
     public string? Sort { get; set; } = ClosestSort;
     public SpotSortOrder SortOrder { get; private set; } = SpotSortOrder.ClosestFirst;
@@ -45,6 +47,12 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
     private IReadOnlyList<PublicSpotProjection> _allOpenSpots = [];
+
+    public async Task OnGetAsync()
+    {
+        await insights.LoadAsync(HttpContext.RequestAborted);
+        LoadPage();
+    }
 
     public void OnGet() => LoadPage();
 
@@ -151,6 +159,15 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
         ApplyTeamFilter();
         OpenSpots = marketplace.GetOpenSpotProjections(SelectedTeam, SortOrder);
         _allOpenSpots = SelectedTeam is null ? OpenSpots : marketplace.GetOpenSpotProjections();
+        NeighborhoodInsights = insights.Current;
+    }
+
+    private static NeighborhoodInsightsCatalog CreateFallbackCatalog() =>
+        new(new UnavailableNeighborhoodInsightsClient(), new QC_Spot.Data.NeighborhoodInsightsSnapshotStore(null), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<NeighborhoodInsightsCatalog>.Instance);
+
+    private sealed class UnavailableNeighborhoodInsightsClient : INeighborhoodInsightsClient
+    {
+        public Task<IReadOnlyList<NeighborhoodInsightFeedItem>?> GetInsightsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<NeighborhoodInsightFeedItem>?>(null);
     }
 
     // Accepts only team names (case-insensitive), so ?team=reds works but ?team=Lakers or ?team=5 do not.

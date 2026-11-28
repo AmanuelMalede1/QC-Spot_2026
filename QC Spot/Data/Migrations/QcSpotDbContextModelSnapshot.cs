@@ -61,6 +61,74 @@ namespace QC_Spot.Data.Migrations
                     b.ToTable("GameWeatherSnapshots", (string)null);
                 });
 
+            modelBuilder.Entity("QC_Spot.Models.NeighborhoodInsightRefreshState", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastErrorCategory")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("SnapshotUpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Provider");
+
+                    b.ToTable("NeighborhoodInsightRefreshStates", (string)null);
+                });
+
+            modelBuilder.Entity("QC_Spot.Models.NeighborhoodInsightSnapshot", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BuildingPermits")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BusinessType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("GrowthScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Neighborhood")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("OverallScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("ReportedCrimes")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SafetyScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTimeOffset>("SavedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("SnapshotUpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Neighborhood");
+
+                    b.HasIndex("OverallScore", "Neighborhood");
+
+                    b.ToTable("NeighborhoodInsightSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("QC_Spot.Models.ParkingSpotListing", b =>
                 {
                     b.Property<Guid>("Id")

@@ -9,6 +9,8 @@ public sealed class QcSpotDbContext(DbContextOptions<QcSpotDbContext> options) :
     public DbSet<ProviderRefreshState> ProviderRefreshStates => Set<ProviderRefreshState>();
     public DbSet<GameWeatherSnapshot> GameWeatherSnapshots => Set<GameWeatherSnapshot>();
     public DbSet<WeatherRefreshState> WeatherRefreshStates => Set<WeatherRefreshState>();
+    public DbSet<NeighborhoodInsightSnapshot> NeighborhoodInsightSnapshots => Set<NeighborhoodInsightSnapshot>();
+    public DbSet<NeighborhoodInsightRefreshState> NeighborhoodInsightRefreshStates => Set<NeighborhoodInsightRefreshState>();
     public DbSet<ParkingSpotListing> Listings => Set<ParkingSpotListing>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Rating> Ratings => Set<Rating>();
@@ -26,6 +28,27 @@ public sealed class QcSpotDbContext(DbContextOptions<QcSpotDbContext> options) :
             game.Property(item => item.Stadium).IsRequired();
             game.HasIndex(item => new { item.Source, item.SourceGameId }).IsUnique();
             game.HasIndex(item => new { item.IsActive, item.Start });
+        });
+
+        modelBuilder.Entity<NeighborhoodInsightSnapshot>(snapshot =>
+        {
+            snapshot.ToTable("NeighborhoodInsightSnapshots");
+            snapshot.HasKey(item => item.Id);
+            snapshot.Property(item => item.Id).ValueGeneratedNever();
+            snapshot.Property(item => item.Neighborhood).IsRequired();
+            snapshot.Property(item => item.BusinessType).IsRequired();
+            snapshot.Property(item => item.SafetyScore).HasPrecision(5, 2);
+            snapshot.Property(item => item.GrowthScore).HasPrecision(5, 2);
+            snapshot.Property(item => item.OverallScore).HasPrecision(5, 2);
+            snapshot.HasIndex(item => item.Neighborhood);
+            snapshot.HasIndex(item => new { item.OverallScore, item.Neighborhood });
+        });
+
+        modelBuilder.Entity<NeighborhoodInsightRefreshState>(state =>
+        {
+            state.ToTable("NeighborhoodInsightRefreshStates");
+            state.HasKey(item => item.Provider);
+            state.Property(item => item.Provider).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<GameWeatherSnapshot>(weather =>
