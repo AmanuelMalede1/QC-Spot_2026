@@ -35,18 +35,35 @@ public sealed class NeighborhoodInsightsSnapshotStore(IDbContextFactory<QcSpotDb
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.NeighborhoodInsightSnapshots.ExecuteDeleteAsync(cancellationToken);
         await db.NeighborhoodInsightSnapshots.AddRangeAsync(rows, cancellationToken);
+        await UpsertStateAsync(db, state, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    // Saves only the refresh state (used after a failed refresh), leaving the stored rows untouched.
+    public async Task SaveStateAsync(NeighborhoodInsightRefreshState state, CancellationToken cancellationToken)
+    {
+        if (contextFactory is null)
+            return;
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await UpsertStateAsync(db, state, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task UpsertStateAsync(QcSpotDbContext db, NeighborhoodInsightRefreshState state, CancellationToken cancellationToken)
+    {
         var existing = await db.NeighborhoodInsightRefreshStates
             .SingleOrDefaultAsync(item => item.Provider == state.Provider, cancellationToken);
         if (existing is null)
-            db.NeighborhoodInsightRefreshStates.Add(state);
-        else
         {
-            existing.LastAttemptedUtc = state.LastAttemptedUtc;
-            existing.LastSuccessfulUtc = state.LastSuccessfulUtc;
-            existing.LastErrorCategory = state.LastErrorCategory;
-            existing.SnapshotUpdatedAtUtc = state.SnapshotUpdatedAtUtc;
+            db.NeighborhoodInsightRefreshStates.Add(state);
+            return;
         }
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+
+        existing.LastAttemptedUtc = state.LastAttemptedUtc;
+        existing.LastSuccessfulUtc = state.LastSuccessfulUtc;
+        existing.LastErrorCategory = state.LastErrorCategory;
+        existing.SnapshotUpdatedAtUtc = state.SnapshotUpdatedAtUtc;
     }
 }
