@@ -5,6 +5,7 @@ public static class DistanceCalculator
     public const double FountainSquareLatitude = 39.1018;
     public const double FountainSquareLongitude = -84.5120;
     public const double CincinnatiAreaMiles = 10;
+    public const string ReferencePointName = "Fountain Square";
 
     public static double MilesFromFountainSquare(double latitude, double longitude)
     {

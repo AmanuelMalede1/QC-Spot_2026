@@ -99,7 +99,7 @@
                                 </div>
                                 <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
                             </div>
-                            <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles to @spot.Game.Stadium · @spot.AvailableSpaces available</p>
+                            <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles from @spot.DistanceFrom ·@spot.AvailableSpaces available</p>
                             <p class="small mb-1 weather">
                                 <span class="visually-hidden">Game-time weather:</span>
                                 @foreach (var line in WeatherDisplay.Lines(spot.Weather))
