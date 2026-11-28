@@ -30,6 +30,7 @@ builder.Services.AddHttpClient<NeighborhoodInsightsClient>((services, client) =>
 }).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddSingleton<INeighborhoodInsightsClient>(services => services.GetRequiredService<NeighborhoodInsightsClient>());
 builder.Services.AddSingleton<NeighborhoodInsightsSnapshotStore>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<NeighborhoodInsightsCatalog>();
 builder.Services.AddHostedService<NeighborhoodInsightsRefreshWorker>();
 
