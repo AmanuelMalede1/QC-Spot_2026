@@ -127,6 +127,10 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
     {
         var game = _store.Games.Single(item => item.Id == listing.HomeGameId);
         var ratings = _store.Ratings.Where(rating => rating.ListingId == listing.Id).ToList();
-        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", listing.PricePerSpot, game, _weather.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
+        // Geocoded listings measure from Fountain Square; older ones kept the homeowner's distance to the stadium.
+        var distanceFrom = listing.Latitude is not null && listing.Longitude is not null
+            ? DistanceCalculator.ReferencePointName
+            : game.Stadium;
+        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", distanceFrom, listing.PricePerSpot, game, _weather.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
     }
 }
