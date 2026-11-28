@@ -11,7 +11,7 @@ public sealed class ScheduleHomeGameCatalog(
     IEnumerable<IScheduleProviderClient> providerClients,
     IDbContextFactory<QcSpotDbContext>? contextFactory = null,
     TimeProvider? timeProvider = null,
-    ILogger<ScheduleHomeGameCatalog>? logger = null) : IHomeGameCatalog, IHomeGameSnapshotUpdater, IWeatherForecastProvider
+    ILogger<ScheduleHomeGameCatalog>? logger = null) : IHomeGameCatalog, IHomeGameSnapshotUpdater
 {
     private readonly object sync = new();
     // Seeded games are kept only so existing parking listings still resolve their IDs (FR-017, FR-020).
@@ -42,8 +42,6 @@ public sealed class ScheduleHomeGameCatalog(
         EnsurePersistedSnapshotsLoaded();
         lock (sync) return games.Values.ToList();
     }
-
-    public WeatherForecast? GetForecast(Guid gameId) => legacyCatalog.GetForecast(gameId);
 
     private void EnsurePersistedSnapshotsLoaded()
     {

@@ -5,6 +5,7 @@ namespace QC_Spot.Services;
 public interface IQcSpotMarketplace
 {
     IReadOnlyList<HomeGame> GetUpcomingGames();
+    WeatherForecast? GetGameForecast(Guid gameId);
     IReadOnlyList<ParkingSpotListing> GetOpenListings(Team? team = null);
     IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(Team? team = null, SpotSortOrder sortOrder = SpotSortOrder.ClosestFirst);
     IReadOnlyList<PublicSpotProjection> GetOpenSpotProjections(SpotSortOrder sortOrder);

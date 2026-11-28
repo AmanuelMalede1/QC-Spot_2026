@@ -7,6 +7,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.Configure<WeatherOptions>(builder.Configuration.GetSection("Weather"));
+// The User-Agent is added per request by WeatherFeedClient so it is on every attempt (FR-002).
+builder.Services.AddHttpClient<WeatherFeedClient>((services, client) =>
+{
+    var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<WeatherOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+});
 builder.Services.AddSingleton<SeededHomeGameCatalog>();
 builder.Services.AddHttpClient<MlbRedsScheduleClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddHttpClient("espn-bengals", client =>
@@ -32,8 +39,10 @@ builder.Services.AddSingleton<IScheduleProviderClient>(services =>
 });
 builder.Services.AddSingleton<ScheduleHomeGameCatalog>();
 builder.Services.AddSingleton<IHomeGameCatalog>(services => services.GetRequiredService<ScheduleHomeGameCatalog>());
-builder.Services.AddSingleton<IWeatherForecastProvider>(services => services.GetRequiredService<ScheduleHomeGameCatalog>());
+builder.Services.AddSingleton<WeatherForecastCatalog>();
+builder.Services.AddSingleton<IWeatherForecastProvider>(services => services.GetRequiredService<WeatherForecastCatalog>());
 builder.Services.AddHostedService<HomeGameRefreshWorker>();
+builder.Services.AddHostedService<WeatherRefreshWorker>();
 
 // Use Azure SQL when a connection string is configured; otherwise keep the in-memory store
 // (local runs, tests, and the test deployment).

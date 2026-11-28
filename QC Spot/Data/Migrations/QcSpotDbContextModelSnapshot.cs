@@ -22,6 +22,45 @@ namespace QC_Spot.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("QC_Spot.Models.GameWeatherSnapshot", b =>
+                {
+                    b.Property<Guid>("HomeGameId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ForecastEndUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ForecastStartUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("LastUpdatedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PrecipitationGuidance")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ProbabilityOfPrecipitation")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ShortForecast")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Temperature")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TemperatureUnit")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("HomeGameId");
+
+                    b.HasIndex("ForecastStartUtc");
+
+                    b.ToTable("GameWeatherSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("QC_Spot.Models.ParkingSpotListing", b =>
                 {
                     b.Property<Guid>("Id")
@@ -193,6 +232,25 @@ namespace QC_Spot.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("ScheduleSnapshots", (string)null);
+                });
+
+            modelBuilder.Entity("QC_Spot.Models.WeatherRefreshState", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastErrorCategory")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Provider");
+
+                    b.ToTable("WeatherRefreshStates", (string)null);
                 });
 
             modelBuilder.Entity("QC_Spot.Models.Rating", b =>

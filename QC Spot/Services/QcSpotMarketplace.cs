@@ -6,14 +6,20 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
 {
     private readonly IQcSpotStore _store;
     private readonly IHomeGameCatalog _catalog;
+    private readonly IWeatherForecastProvider _weather;
     private readonly ILogger<QcSpotMarketplace> _logger;
 
-    public QcSpotMarketplace(IQcSpotStore store, IHomeGameCatalog catalog, ILogger<QcSpotMarketplace> logger)
+    public QcSpotMarketplace(IQcSpotStore store, IHomeGameCatalog catalog, ILogger<QcSpotMarketplace> logger, IWeatherForecastProvider? weather = null)
     {
         _store = store;
         _catalog = catalog;
+        // No weather provider means no forecast; never fall back to seeded weather (FR-015).
+        _weather = weather ?? new EmptyWeatherForecastProvider();
         _logger = logger;
     }
+
+    // Game cards and parking cards read the same forecast for a game (FR-007, FR-016).
+    public WeatherForecast? GetGameForecast(Guid gameId) => _weather.GetForecast(gameId);
 
     public IReadOnlyList<HomeGame> GetUpcomingGames() => _store.Games.Where(game => game.IsActive && !game.IsCompleted).OrderBy(game => game.Start).ToList();
 
@@ -116,6 +122,6 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
     {
         var game = _store.Games.Single(item => item.Id == listing.HomeGameId);
         var ratings = _store.Ratings.Where(rating => rating.ListingId == listing.Id).ToList();
-        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", listing.PricePerSpot, game, _catalog.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
+        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", listing.PricePerSpot, game, _weather.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
     }
 }
