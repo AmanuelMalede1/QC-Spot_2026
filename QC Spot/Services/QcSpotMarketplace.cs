@@ -45,6 +45,9 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
     }
 
     public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error)
+        => TryCreateListing(homeownerName, address, totalSpaces, walkingDistance, gameId, price, string.Empty, null, null, out error);
+
+    public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, string matchedAddress, double? latitude, double? longitude, out string? error)
     {
         if (string.IsNullOrWhiteSpace(homeownerName) || string.IsNullOrWhiteSpace(address) || totalSpaces <= 0 || walkingDistance < 0 || price < 0 || decimal.Round(price, 2) != price)
         {
@@ -61,7 +64,9 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
         _store.AddListing(new ParkingSpotListing
         {
             HomeownerName = homeownerName.Trim(), Address = address.Trim(), TotalSpaces = totalSpaces,
-            WalkingDistance = walkingDistance, HomeGameId = gameId, PricePerSpot = price
+            MatchedAddress = string.IsNullOrWhiteSpace(matchedAddress) ? null : matchedAddress.Trim(),
+            Latitude = latitude, Longitude = longitude, WalkingDistance = walkingDistance,
+            HomeGameId = gameId, PricePerSpot = price
         });
         _logger.LogInformation("Parking listing created for game {GameId} with {Spaces} spaces", gameId, totalSpaces);
         error = null;
@@ -122,6 +127,10 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
     {
         var game = _store.Games.Single(item => item.Id == listing.HomeGameId);
         var ratings = _store.Ratings.Where(rating => rating.ListingId == listing.Id).ToList();
-        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", listing.PricePerSpot, game, _weather.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
+        // Geocoded listings measure from Fountain Square; older ones kept the homeowner's distance to the stadium.
+        var distanceFrom = listing.Latitude is not null && listing.Longitude is not null
+            ? DistanceCalculator.ReferencePointName
+            : game.Stadium;
+        return new PublicSpotProjection(listing.Id, listing.Address, listing.AvailableSpaces, listing.WalkingDistance, "miles", distanceFrom, listing.PricePerSpot, game, _weather.GetForecast(game.Id), ratings.Count == 0 ? null : ratings.Average(rating => rating.Stars), ratings.Count);
     }
 }

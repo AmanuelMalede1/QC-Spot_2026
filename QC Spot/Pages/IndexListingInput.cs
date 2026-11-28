@@ -9,15 +9,12 @@ public sealed class IndexListingInput
     public string HomeownerName { get; set; } = string.Empty;
 
     [Required, StringLength(200)]
+    [Display(Name = "Street address")]
     public string Address { get; set; } = string.Empty;
 
     [Range(1, 100)]
     [Display(Name = "Spaces available")]
     public int TotalSpaces { get; set; } = 1;
-
-    [Range(0, 100)]
-    [Display(Name = "Walking distance (miles)")]
-    public decimal WalkingDistance { get; set; }
 
     [Required]
     [Display(Name = "Home game")]

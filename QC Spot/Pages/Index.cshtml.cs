@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -6,7 +7,7 @@ using QC_Spot.Services;
 
 namespace QC_Spot.Pages;
 
-public class IndexModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCatalog? neighborhoodInsights = null) : PageModel
+public class IndexModel(IQcSpotMarketplace marketplace, IAddressGeocoder addressGeocoder, NeighborhoodInsightsCatalog? neighborhoodInsights = null) : PageModel
 {
     private readonly NeighborhoodInsightsCatalog insights = neighborhoodInsights ?? CreateFallbackCatalog();
     public const string ClosestSort = "distance";
@@ -49,34 +50,66 @@ public class IndexModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCata
     public CancellationInput Cancellation { get; set; } = new();
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
+    private const string OutsideAreaMessage = "QC Spot only lists driveways in the Cincinnati area";
     private IReadOnlyList<PublicSpotProjection> _allOpenSpots = [];
 
     public void OnGet() => LoadPage();
-
-    public Task OnGetAsync()
-    {
-        LoadPage();
-        return Task.CompletedTask;
-    }
 
     public async Task<IActionResult> OnPostListAsync()
     {
         ClearOtherFormState("Listing");
         await TryUpdateModelAsync(Listing, "Listing");
+        // FR-006: a blank address gets its own message, and the geocoder is never called. Falling through to
+        // the ModelState check below keeps the other field errors (price, spaces, game) visible in the same pass.
+        if (string.IsNullOrWhiteSpace(Listing.Address))
+        {
+            ModelState.Remove("Listing.Address");
+            ModelState.AddModelError("Listing.Address", "Enter your street address");
+        }
+
         if (!ModelState.IsValid)
         {
             LoadPage();
             return Page();
         }
 
-        if (!marketplace.TryCreateListing(Listing.HomeownerName, Listing.Address, Listing.TotalSpaces, Listing.WalkingDistance, Listing.GameId, Listing.PricePerSpot, out var error))
+        // The request token stops the lookup if the browser goes away; that is not reported as a timeout.
+        var geocode = await addressGeocoder.GeocodeAsync(Listing.Address, HttpContext?.RequestAborted ?? CancellationToken.None);
+        var addressError = geocode.Status switch
+        {
+            GeocodeStatus.NotFound => "We couldn't find that address",
+            GeocodeStatus.OutsideArea => OutsideAreaMessage,
+            GeocodeStatus.Found when geocode.Latitude is not null && geocode.Longitude is not null && !string.IsNullOrWhiteSpace(geocode.MatchedAddress) => null,
+            _ => "We couldn't check your address right now. Please try again."
+        };
+        if (addressError is not null)
+        {
+            ModelState.AddModelError("Listing.Address", addressError);
+            LoadPage();
+            return Page();
+        }
+
+        // The page checks the boundary too, so any IAddressGeocoder that only reports Found is still held to FR-005.
+        var distance = DistanceCalculator.MilesFromFountainSquare(geocode.Latitude!.Value, geocode.Longitude!.Value);
+        if (distance > DistanceCalculator.CincinnatiAreaMiles)
+        {
+            ModelState.AddModelError("Listing.Address", OutsideAreaMessage);
+            LoadPage();
+            return Page();
+        }
+
+        // WalkingDistance is stored with two decimals in Azure SQL; round here so both stores hold the same value.
+        var miles = Math.Round((decimal)distance, 2, MidpointRounding.AwayFromZero);
+        if (!marketplace.TryCreateListing(Listing.HomeownerName, Listing.Address, Listing.TotalSpaces, miles, Listing.GameId, Listing.PricePerSpot, geocode.MatchedAddress!, geocode.Latitude, geocode.Longitude, out var error))
         {
             ModelState.AddModelError(string.Empty, error!);
             LoadPage();
             return Page();
         }
 
-        TempData["Success"] = "Your parking spot is now listed.";
+        // FR-013: the success message after the redirect carries the matched address and the distance.
+        TempData["Success"] = string.Create(CultureInfo.InvariantCulture,
+            $"Your parking spot is now listed at {geocode.MatchedAddress} ({miles:0.0} miles from Fountain Square).");
         return RedirectWithFilters();
     }
 

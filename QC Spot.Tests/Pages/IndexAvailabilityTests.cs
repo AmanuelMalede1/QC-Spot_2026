@@ -16,7 +16,7 @@ public sealed class IndexAvailabilityTests
         var game = catalog.GetGames()[0];
         marketplace.TryCreateListing("Far", "Far St", 1, 2m, game.Id, 20m, out _);
         marketplace.TryCreateListing("Near", "Near St", 1, .2m, game.Id, 20m, out _);
-        var model = new IndexModel(marketplace);
+        var model = new IndexModel(marketplace, new FakeAddressGeocoder());
 
         model.OnGet();
 
@@ -58,14 +58,14 @@ public sealed class IndexAvailabilityTests
 
         foreach (var sort in new string?[] { IndexModel.ClosestSort, IndexModel.PriceLowToHighSort, IndexModel.PriceHighToLowSort, null, "unknown" })
         {
-            var model = new IndexModel(marketplace) { Sort = sort };
+            var model = new IndexModel(marketplace, new FakeAddressGeocoder()) { Sort = sort };
             model.OnGet();
 
             CollectionAssert.AreEqual(new[] { "Open St" }, model.OpenSpots.Select(spot => spot.Address).ToArray());
         }
 
         var emptyStore = new InMemoryQcSpotStore(catalog);
-        var emptyModel = new IndexModel(new QcSpotMarketplace(emptyStore, catalog, NullLogger<QcSpotMarketplace>.Instance));
+        var emptyModel = new IndexModel(new QcSpotMarketplace(emptyStore, catalog, NullLogger<QcSpotMarketplace>.Instance), new FakeAddressGeocoder());
         foreach (var sort in new string?[] { IndexModel.ClosestSort, IndexModel.PriceLowToHighSort, IndexModel.PriceHighToLowSort, null, "unknown" })
         {
             emptyModel.Sort = sort;
@@ -106,6 +106,6 @@ public sealed class IndexAvailabilityTests
         marketplace.TryCreateListing("Cheap far", "Cheap Far St", 1, 2m, game.Id, 10m, out _);
         marketplace.TryCreateListing("Cheap near", "Cheap Near St", 1, .2m, game.Id, 10m, out _);
         marketplace.TryCreateListing("Expensive", "Expensive St", 1, .1m, game.Id, 20m, out _);
-        return new IndexModel(marketplace);
+        return new IndexModel(marketplace, new FakeAddressGeocoder());
     }
 }

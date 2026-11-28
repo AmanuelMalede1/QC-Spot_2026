@@ -73,7 +73,7 @@ public sealed class OpenSpotsFeedTests
         var game = catalog.GetGames()[0];
         marketplace.TryCreateListing("Far Host", "Far St", 1, 2m, game.Id, 10m, out _);
         marketplace.TryCreateListing("Near Host", "Near St", 1, .2m, game.Id, 20m, out _);
-        var homePage = new IndexModel(marketplace) { Sort = IndexModel.PriceLowToHighSort };
+        var homePage = new IndexModel(marketplace, new FakeAddressGeocoder()) { Sort = IndexModel.PriceLowToHighSort };
         homePage.OnGet();
 
         var page = new OpenSpotsModel(marketplace);

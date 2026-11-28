@@ -228,7 +228,7 @@ public sealed class WeatherForecastCatalogTests
         var store = new InMemoryQcSpotStore(games);
         var marketplace = new QcSpotMarketplace(store, games, NullLogger<QcSpotMarketplace>.Instance, weather);
         marketplace.TryCreateListing("Pat", "1 Main St", 2, 0.5m, WeatherTestData.GameId("g"), 20m, out _);
-        var model = new IndexModel(marketplace);
+            var model = new IndexModel(marketplace, new FakeAddressGeocoder());
 
         model.OnGet();
         _ = model.WeatherLines(WeatherTestData.GameId("g"));
@@ -247,7 +247,7 @@ public sealed class WeatherForecastCatalogTests
         await weather.RefreshAsync(CancellationToken.None);
         var marketplace = new QcSpotMarketplace(new InMemoryQcSpotStore(games), games, NullLogger<QcSpotMarketplace>.Instance, weather);
         Assert.IsTrue(marketplace.TryCreateListing("Pat", "1 Main St", 2, 0.5m, WeatherTestData.GameId("g"), 20m, out var error), error);
-        var model = new IndexModel(marketplace);
+            var model = new IndexModel(marketplace, new FakeAddressGeocoder());
 
         model.OnGet();
 
