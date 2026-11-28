@@ -40,6 +40,13 @@
                         <h3 class="h5">@game.DisplayTeam vs. @game.Opponent</h3>
                         <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@game.Start.ToString("o")">@ScheduleTime.FormatEastern(game.Start)</time></p>
                         <p class="text-secondary mb-0">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
+                        <p class="small mb-0 weather">
+                            <span class="visually-hidden">Game-time weather:</span>
+                            @foreach (var line in Model.WeatherLines(game.Id))
+                            {
+                                <span class="d-block">@line</span>
+                            }
+                        </p>
                         @if (game.IsStale)
                         {
                             <p class="small text-warning mb-0" role="status">Schedule may be out of date; last updated @ScheduleTime.FormatEastern(game.LastUpdated)</p>
@@ -93,13 +100,14 @@
                                 <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
                             </div>
                             <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles to @spot.Game.Stadium · @spot.AvailableSpaces available</p>
-                            <p class="small mb-3">
-                                <span aria-label="Weather">@(spot.Weather?.Summary ?? "Weather unavailable")</span>
-                                @if (spot.Weather?.Temperature is int temperature)
+                            <p class="small mb-1 weather">
+                                <span class="visually-hidden">Game-time weather:</span>
+                                @foreach (var line in WeatherDisplay.Lines(spot.Weather))
                                 {
-                                    <span> · @temperature°F · @spot.Weather.Precipitation rain</span>
+                                    <span class="d-block">@line</span>
                                 }
-                                <br />
+                            </p>
+                            <p class="small mb-3">
                                 <span aria-label="Rating">@(spot.AverageRating is double average ? $"{average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
                             </p>
                             <form method="post" asp-page-handler="Reserve" class="border-top pt-3">

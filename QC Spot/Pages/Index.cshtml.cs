@@ -141,6 +141,9 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     // Game cards always count every open spot, so the team filter only narrows the parking list.
     public int OpenCount(Guid gameId) => _allOpenSpots.Where(spot => spot.Game.Id == gameId).Sum(spot => spot.AvailableSpaces);
 
+    // Weather lines for a game card; parking cards use the same text via WeatherDisplay.
+    public IReadOnlyList<string> WeatherLines(Guid gameId) => WeatherDisplay.Lines(marketplace.GetGameForecast(gameId));
+
     private void LoadPage()
     {
         UpcomingGames = marketplace.GetUpcomingGames();

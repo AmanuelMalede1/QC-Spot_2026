@@ -7,6 +7,8 @@ public sealed class QcSpotDbContext(DbContextOptions<QcSpotDbContext> options) :
 {
     public DbSet<ScheduleSnapshot> ScheduleSnapshots => Set<ScheduleSnapshot>();
     public DbSet<ProviderRefreshState> ProviderRefreshStates => Set<ProviderRefreshState>();
+    public DbSet<GameWeatherSnapshot> GameWeatherSnapshots => Set<GameWeatherSnapshot>();
+    public DbSet<WeatherRefreshState> WeatherRefreshStates => Set<WeatherRefreshState>();
     public DbSet<ParkingSpotListing> Listings => Set<ParkingSpotListing>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Rating> Ratings => Set<Rating>();
@@ -24,6 +26,24 @@ public sealed class QcSpotDbContext(DbContextOptions<QcSpotDbContext> options) :
             game.Property(item => item.Stadium).IsRequired();
             game.HasIndex(item => new { item.Source, item.SourceGameId }).IsUnique();
             game.HasIndex(item => new { item.IsActive, item.Start });
+        });
+
+        modelBuilder.Entity<GameWeatherSnapshot>(weather =>
+        {
+            weather.ToTable("GameWeatherSnapshots");
+            weather.HasKey(item => item.HomeGameId);
+            weather.Property(item => item.HomeGameId).ValueGeneratedNever();
+            weather.Property(item => item.TemperatureUnit).IsRequired();
+            weather.Property(item => item.ShortForecast).IsRequired();
+            weather.Property(item => item.PrecipitationGuidance).IsRequired();
+            weather.HasIndex(item => item.ForecastStartUtc);
+        });
+
+        modelBuilder.Entity<WeatherRefreshState>(state =>
+        {
+            state.ToTable("WeatherRefreshStates");
+            state.HasKey(item => item.Provider);
+            state.Property(item => item.Provider).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<ProviderRefreshState>(state =>
