@@ -61,7 +61,8 @@ specs/006-neighborhood-insights/
 QC Spot/
 ├── Data/
 │   ├── Migrations/                  # additive neighborhood migration
-│   └── QcSpotDbContext.cs           # snapshot and refresh-state mappings
+│   ├── QcSpotDbContext.cs           # snapshot and refresh-state mappings
+│   └── NeighborhoodInsightsSnapshotStore.cs
 ├── Models/
 │   ├── NeighborhoodInsightSnapshot.cs
 │   └── NeighborhoodInsightRefreshState.cs
@@ -72,7 +73,6 @@ QC Spot/
 ├── Services/
 │   ├── NeighborhoodInsightsClient.cs
 │   ├── NeighborhoodInsightsCatalog.cs
-│   ├── NeighborhoodInsightsSnapshotStore.cs
 │   ├── NeighborhoodInsightsRefreshWorker.cs
 │   ├── NeighborhoodInsightsContracts.cs
 │   └── NeighborhoodInsightsOptions.cs
