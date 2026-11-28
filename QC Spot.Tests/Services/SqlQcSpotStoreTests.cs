@@ -46,6 +46,20 @@ public sealed class SqlQcSpotStoreTests
     }
 
     [TestMethod]
+    public void LegacyListingWithNullLocationFieldsStillLoads()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var listing = NewListing(catalog.GetGames()[0].Id, totalSpaces: 1);
+        NewStore(catalog).AddListing(listing);
+
+        var loaded = NewStore(new SeededHomeGameCatalog()).Listings.Single();
+
+        Assert.IsNull(loaded.Latitude);
+        Assert.IsNull(loaded.Longitude);
+        Assert.IsNull(loaded.MatchedAddress);
+    }
+
+    [TestMethod]
     public void ReservationCannotExceedCapacity()
     {
         var catalog = new SeededHomeGameCatalog();

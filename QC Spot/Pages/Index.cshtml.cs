@@ -6,7 +6,7 @@ using QC_Spot.Services;
 
 namespace QC_Spot.Pages;
 
-public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
+public class IndexModel(IQcSpotMarketplace marketplace, IAddressGeocoder addressGeocoder) : PageModel
 {
     public const string ClosestSort = "distance";
     public const string PriceLowToHighSort = "price-asc";
@@ -44,6 +44,8 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     public CancellationInput Cancellation { get; set; } = new();
     public RatingInput Rating { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
+    public string? MatchedAddress { get; private set; }
+    public double? CalculatedDistanceMiles { get; private set; }
     private IReadOnlyList<PublicSpotProjection> _allOpenSpots = [];
 
     public void OnGet() => LoadPage();
@@ -52,20 +54,52 @@ public class IndexModel(IQcSpotMarketplace marketplace) : PageModel
     {
         ClearOtherFormState("Listing");
         await TryUpdateModelAsync(Listing, "Listing");
+        if (string.IsNullOrWhiteSpace(Listing.Address))
+        {
+            ModelState.Remove("Listing.Address");
+            ModelState.AddModelError("Listing.Address", "Enter your street address");
+            LoadPage();
+            return Page();
+        }
+
         if (!ModelState.IsValid)
         {
             LoadPage();
             return Page();
         }
 
-        if (!marketplace.TryCreateListing(Listing.HomeownerName, Listing.Address, Listing.TotalSpaces, Listing.WalkingDistance, Listing.GameId, Listing.PricePerSpot, out var error))
+        var geocode = await addressGeocoder.GeocodeAsync(Listing.Address);
+        if (geocode.Status == GeocodeStatus.NotFound)
+        {
+            ModelState.AddModelError("Listing.Address", "We couldn't find that address");
+            LoadPage();
+            return Page();
+        }
+        if (geocode.Status != GeocodeStatus.Found || geocode.Latitude is null || geocode.Longitude is null || string.IsNullOrWhiteSpace(geocode.MatchedAddress))
+        {
+            ModelState.AddModelError("Listing.Address", "We couldn't check your address right now. Please try again.");
+            LoadPage();
+            return Page();
+        }
+
+        var distance = DistanceCalculator.MilesFromFountainSquare(geocode.Latitude.Value, geocode.Longitude.Value);
+        if (distance > DistanceCalculator.CincinnatiAreaMiles)
+        {
+            ModelState.AddModelError("Listing.Address", "QC Spot only lists driveways in the Cincinnati area");
+            LoadPage();
+            return Page();
+        }
+
+        MatchedAddress = geocode.MatchedAddress;
+        CalculatedDistanceMiles = distance;
+        if (!marketplace.TryCreateListing(Listing.HomeownerName, Listing.Address, Listing.TotalSpaces, (decimal)distance, Listing.GameId, Listing.PricePerSpot, geocode.MatchedAddress, geocode.Latitude, geocode.Longitude, out var error))
         {
             ModelState.AddModelError(string.Empty, error!);
             LoadPage();
             return Page();
         }
 
-        TempData["Success"] = "Your parking spot is now listed.";
+        TempData["Success"] = $"Your parking spot is now listed at {geocode.MatchedAddress}.";
         return RedirectWithFilters();
     }
 

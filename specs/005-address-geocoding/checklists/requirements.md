@@ -7,7 +7,7 @@
 - [x] No implementation details (languages, frameworks, code structure)
 - [x] Focused on user value and business needs
 - [x] All mandatory sections completed
-- [ ] No [NEEDS CLARIFICATION] markers remain (FR-005: Cincinnati area boundary)
+- [x] No [NEEDS CLARIFICATION] markers remain (FR-005 resolved: within 10 miles of Fountain Square)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable and technology-agnostic
 - [x] Acceptance scenarios defined for each user story

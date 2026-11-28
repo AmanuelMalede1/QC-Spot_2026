@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.Configure<WeatherOptions>(builder.Configuration.GetSection("Weather"));
+builder.Services.Configure<GeocoderOptions>(builder.Configuration.GetSection("Geocoder"));
 
 // The schedule and weather clients live inside singletons, so each keeps one handler for the app's
 // lifetime. Recycling pooled connections every 15 minutes lets DNS changes for the providers be
@@ -19,6 +20,12 @@ builder.Services.AddHttpClient<WeatherFeedClient>((services, client) =>
 {
     var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<WeatherOptions>>().Value;
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+}).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
+builder.Services.AddHttpClient<IAddressGeocoder, CensusAddressGeocoder>((services, client) =>
+{
+    var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeocoderOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 1, 4));
 }).ConfigurePrimaryHttpMessageHandler(RecyclingHandler);
 builder.Services.AddSingleton<SeededHomeGameCatalog>();
 builder.Services.AddHttpClient<MlbRedsScheduleClient>(client => client.Timeout = TimeSpan.FromSeconds(10))

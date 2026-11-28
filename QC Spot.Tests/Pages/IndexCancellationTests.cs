@@ -179,7 +179,7 @@ public sealed class IndexCancellationTests
         return marketplace.GetOpenListings().Single().Id;
     }
 
-    internal static IndexModel CreatePageModel(IQcSpotMarketplace marketplace, Dictionary<string, StringValues> values)
+    internal static IndexModel CreatePageModel(IQcSpotMarketplace marketplace, Dictionary<string, StringValues> values, IAddressGeocoder? geocoder = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -195,7 +195,7 @@ public sealed class IndexCancellationTests
             ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), actionContext.ModelState),
             ValueProviderFactories = serviceProvider.GetRequiredService<IOptions<MvcOptions>>().Value.ValueProviderFactories
         };
-        var model = new IndexModel(marketplace)
+        var model = new IndexModel(marketplace, geocoder ?? new FakeAddressGeocoder())
         {
             PageContext = pageContext,
             TempData = new TempDataDictionary(httpContext, new EmptyTempDataProvider())
