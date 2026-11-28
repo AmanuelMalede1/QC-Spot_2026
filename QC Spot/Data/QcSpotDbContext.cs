@@ -60,6 +60,9 @@ public sealed class QcSpotDbContext(DbContextOptions<QcSpotDbContext> options) :
             listing.Property(item => item.Id).ValueGeneratedNever();
             listing.Property(item => item.HomeownerName).IsRequired();
             listing.Property(item => item.Address).IsRequired();
+            listing.Property(item => item.MatchedAddress).IsRequired(false);
+            listing.Property(item => item.Latitude).IsRequired(false);
+            listing.Property(item => item.Longitude).IsRequired(false);
             listing.Property(item => item.WalkingDistance).HasPrecision(6, 2);
             listing.Property(item => item.PricePerSpot).HasPrecision(10, 2);
             // Two fans reserving the last spot at once: only one save wins.

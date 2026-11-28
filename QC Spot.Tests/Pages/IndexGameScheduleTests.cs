@@ -18,7 +18,7 @@ public sealed class IndexGameScheduleTests
         var game = new ExternalGame(ScheduleProviders.Reds, "page-1", Team.Reds, "Chicago Cubs", DateTimeOffset.UtcNow.AddDays(1), "Great American Ball Park", true);
         catalog.ApplySuccessfulSnapshotAsync(ScheduleProviders.Reds, new[] { game }, DateTimeOffset.UtcNow, CancellationToken.None).GetAwaiter().GetResult();
         var store = new InMemoryQcSpotStore(catalog);
-        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
+        var model = new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance), new FakeAddressGeocoder());
 
         model.OnGet();
 

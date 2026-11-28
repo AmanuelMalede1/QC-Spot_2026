@@ -45,6 +45,9 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
     }
 
     public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, out string? error)
+        => TryCreateListing(homeownerName, address, totalSpaces, walkingDistance, gameId, price, string.Empty, null, null, out error);
+
+    public bool TryCreateListing(string homeownerName, string address, int totalSpaces, decimal walkingDistance, Guid gameId, decimal price, string matchedAddress, double? latitude, double? longitude, out string? error)
     {
         if (string.IsNullOrWhiteSpace(homeownerName) || string.IsNullOrWhiteSpace(address) || totalSpaces <= 0 || walkingDistance < 0 || price < 0 || decimal.Round(price, 2) != price)
         {
@@ -61,7 +64,9 @@ public sealed class QcSpotMarketplace : IQcSpotMarketplace
         _store.AddListing(new ParkingSpotListing
         {
             HomeownerName = homeownerName.Trim(), Address = address.Trim(), TotalSpaces = totalSpaces,
-            WalkingDistance = walkingDistance, HomeGameId = gameId, PricePerSpot = price
+            MatchedAddress = string.IsNullOrWhiteSpace(matchedAddress) ? null : matchedAddress.Trim(),
+            Latitude = latitude, Longitude = longitude, WalkingDistance = walkingDistance,
+            HomeGameId = gameId, PricePerSpot = price
         });
         _logger.LogInformation("Parking listing created for game {GameId} with {Spaces} spaces", gameId, totalSpaces);
         error = null;

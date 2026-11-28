@@ -99,9 +99,9 @@ public sealed class TeamFilterPageTests
         var bengalsGame = catalog.GetGames().Single(game => game.Team == Team.Bengals);
         marketplace.TryCreateListing("Bengals", "Bengals St", 1, .2m, bengalsGame.Id, 20m, out _);
 
-        var redsPage = new IndexModel(marketplace) { TeamQuery = "Reds" };
+        var redsPage = new IndexModel(marketplace, new FakeAddressGeocoder()) { TeamQuery = "Reds" };
         redsPage.OnGet();
-        var emptyPage = new IndexModel(CreateMarketplace().Marketplace);
+        var emptyPage = new IndexModel(CreateMarketplace().Marketplace, new FakeAddressGeocoder());
         emptyPage.OnGet();
 
         Assert.AreEqual(0, redsPage.OpenSpots.Count);
@@ -154,7 +154,7 @@ public sealed class TeamFilterPageTests
     [TestMethod]
     public void TeamOptionsAreBuiltFromTheTeamEnum()
     {
-        var model = new IndexModel(CreateMarketplace().Marketplace);
+        var model = new IndexModel(CreateMarketplace().Marketplace, new FakeAddressGeocoder());
 
         Assert.AreEqual(Enum.GetValues<Team>().Length, model.TeamOptions.Count);
         var fcCincinnati = model.TeamOptions.Single(option => option.Value == nameof(Team.FcCincinnati));
@@ -188,6 +188,6 @@ public sealed class TeamFilterPageTests
         {
             marketplace.TryCreateListing(game.DisplayTeam, $"{game.DisplayTeam} St", 1, .2m, game.Id, 20m, out _);
         }
-        return new IndexModel(marketplace);
+        return new IndexModel(marketplace, new FakeAddressGeocoder());
     }
 }

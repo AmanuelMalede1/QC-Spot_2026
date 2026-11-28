@@ -77,6 +77,15 @@ namespace QC_Spot.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("MatchedAddress")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("PricePerSpot")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");

@@ -50,4 +50,19 @@ public sealed class InMemoryQcSpotStoreTests
         Assert.AreEqual("The reservation could not be found.", error);
     }
 
+    [TestMethod]
+    public void LegacyListingWithNullLocationFieldsStillLoads()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        store.AddListing(new ParkingSpotListing { HomeownerName = "Host", Address = "Legacy St", TotalSpaces = 1, HomeGameId = catalog.GetGames()[0].Id, PricePerSpot = 20, WalkingDistance = 1 });
+
+        var listing = store.Listings.Single();
+
+        Assert.IsNull(listing.Latitude);
+        Assert.IsNull(listing.Longitude);
+        Assert.IsNull(listing.MatchedAddress);
+        Assert.IsTrue(store.TryReserve(listing.Id, "Fan", "fan@example.com", "ABC123", out _));
+    }
+
 }
