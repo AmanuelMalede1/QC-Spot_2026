@@ -97,9 +97,9 @@
 
 ## Phase 8: Convergence
 
-- [ ] T045 [CONVERGENCE] Align the typed geocode result contract with the approved plan by representing the out-of-area outcome explicitly (or by documenting and testing an equivalent typed policy result) so Found, NotFound, OutsideArea, and Unavailable remain distinguishable at the service boundary.
-- [ ] T046 [CONVERGENCE] Pass the Razor request cancellation token (`HttpContext.RequestAborted`) from `IndexModel.OnPostListAsync` into `IAddressGeocoder.GeocodeAsync` and add a test proving caller cancellation propagates without being misclassified as a timeout.
-- [ ] T047 [CONVERGENCE] Remove exception objects or other address-bearing data from Census geocoder failure logs, especially `HttpRequestException` logging, and add a regression test that captures exception messages containing request data and verifies no homeowner address, matched address, or request URL is emitted.
-- [ ] T048 [CONVERGENCE] Add EF-backed geocoded-listing round-trip coverage verifying `MatchedAddress`, `Latitude`, `Longitude`, and calculated `WalkingDistance` persist and reload through `SqlQcSpotStore`.
-- [ ] T049 [CONVERGENCE] Complete legacy compatibility integration coverage for both stores by verifying null-location listings remain visible through home/open-spots projections and remain reservable, while preserving existing validation behavior.
-- [ ] T050 [CONVERGENCE] Add Census HTTP contract assertions for the configured base URL, URL-encoded address, `benchmark=Public_AR_Current`, `format=json`, and first-match parsing without logging request details.
+- [x] T045 [CONVERGENCE] Align the typed geocode result contract with the approved plan by representing the out-of-area outcome explicitly (or by documenting and testing an equivalent typed policy result) so Found, NotFound, OutsideArea, and Unavailable remain distinguishable at the service boundary.
+- [x] T046 [CONVERGENCE] Pass the Razor request cancellation token (`HttpContext.RequestAborted`) from `IndexModel.OnPostListAsync` into `IAddressGeocoder.GeocodeAsync` and add a test proving caller cancellation propagates without being misclassified as a timeout.
+- [x] T047 [CONVERGENCE] Remove exception objects or other address-bearing data from Census geocoder failure logs, especially `HttpRequestException` logging, and add a regression test that captures exception messages containing request data and verifies no homeowner address, matched address, or request URL is emitted.
+- [x] T048 [CONVERGENCE] Add EF-backed geocoded-listing round-trip coverage verifying `MatchedAddress`, `Latitude`, `Longitude`, and calculated `WalkingDistance` persist and reload through `SqlQcSpotStore`.
+- [x] T049 [CONVERGENCE] Complete legacy compatibility integration coverage for both stores by verifying null-location listings remain visible through home/open-spots projections and remain reservable, while preserving existing validation behavior.
+- [x] T050 [CONVERGENCE] Add Census HTTP contract assertions for the configured base URL, URL-encoded address, `benchmark=Public_AR_Current`, `format=json`, and first-match parsing without logging request details.

@@ -245,6 +245,55 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
+    public async Task OutsideAreaResultFromGeocoderUsesAreaMessage()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var model = IndexCancellationTests.CreatePageModel(marketplace, ListingForm(catalog, "1 Columbus Ave"),
+            new FakeAddressGeocoder(_ => GeocodeResult.OutsideArea("1 COLUMBUS AVE, COLUMBUS, OH", 39.96, -82.99)));
+
+        await model.OnPostListAsync();
+
+        StringAssert.Contains(ModelErrors(model), "QC Spot only lists driveways in the Cincinnati area");
+        Assert.AreEqual(0, store.Listings.Count);
+    }
+
+    [TestMethod]
+    public async Task ListingStoresRoundedDistanceAndShowsItInSuccessMessage()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var store = new InMemoryQcSpotStore(catalog);
+        var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
+        // About 1.38 miles north of Fountain Square.
+        var model = IndexCancellationTests.CreatePageModel(marketplace, ListingForm(catalog, "412 Elm St"),
+            new FakeAddressGeocoder(_ => GeocodeResult.Found("412 ELM ST, CINCINNATI, OH, 45220", 39.1218, -84.5120)));
+
+        await model.OnPostListAsync();
+
+        var listing = store.Listings.Single();
+        Assert.AreEqual(1.38m, listing.WalkingDistance);
+        Assert.AreEqual("Your parking spot is now listed at 412 ELM ST, CINCINNATI, OH, 45220 (1.4 miles from Fountain Square).",
+            model.TempData["Success"]);
+    }
+
+    [TestMethod]
+    public async Task ListingPassesRequestCancellationToGeocoder()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var marketplace = new QcSpotMarketplace(new InMemoryQcSpotStore(catalog), catalog, NullLogger<QcSpotMarketplace>.Instance);
+        var geocoder = new FakeAddressGeocoder();
+        var model = IndexCancellationTests.CreatePageModel(marketplace, ListingForm(catalog, "412 Elm St"), geocoder);
+        using var aborted = new CancellationTokenSource();
+        model.HttpContext.RequestAborted = aborted.Token;
+        aborted.Cancel();
+
+        // A browser that went away cancels the lookup; it is not turned into the "try again" message.
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => model.OnPostListAsync());
+        Assert.AreEqual(aborted.Token, geocoder.LastCancellationToken);
+    }
+
+    [TestMethod]
     public void CancellationConfirmationIdIsBlankByDefault()
     {
         Assert.IsNull(new CancellationInput().ReservationId);
@@ -256,6 +305,12 @@ public sealed class IndexListingTests
         var store = new InMemoryQcSpotStore(catalog);
         return new IndexModel(new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance), new FakeAddressGeocoder());
     }
+
+    private static Dictionary<string, StringValues> ListingForm(SeededHomeGameCatalog catalog, string address) => new()
+    {
+        ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = address,
+        ["Listing.TotalSpaces"] = "2", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
+    };
 
     private static string ModelErrors(IndexModel model) =>
         string.Join(" ", model.ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage));

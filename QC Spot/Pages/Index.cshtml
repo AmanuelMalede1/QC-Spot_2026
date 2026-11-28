@@ -6,11 +6,6 @@
     ViewData["Title"] = "Parking near Cincinnati stadiums";
 }
 
-@if (Model.MatchedAddress is not null)
-{
-    <div class="alert alert-info" role="status">Matched address: <strong>@Model.MatchedAddress</strong> · @Model.CalculatedDistanceMiles?.ToString("0.0") miles from Fountain Square.</div>
-}
-
 <div class="hero-panel rounded-4 p-4 p-md-5 mb-4">
     <p class="eyebrow mb-2">Park close. Cheer louder.</p>
     <h1 class="display-5 fw-bold">Find game-day parking in Cincinnati</h1>

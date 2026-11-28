@@ -9,67 +9,100 @@ public sealed class CensusAddressGeocoder(
     IOptions<GeocoderOptions> options,
     ILogger<CensusAddressGeocoder> logger) : IAddressGeocoder
 {
+    public static string BuildRequestUri(string baseUrl, string address) =>
+        $"{baseUrl.TrimEnd('/')}/locations/onelineaddress?address={Uri.EscapeDataString(address)}&benchmark=Public_AR_Current&format=json";
+
     public async Task<GeocodeResult> GeocodeAsync(string address, CancellationToken cancellationToken = default)
     {
-        var baseUrl = options.Value.BaseUrl.TrimEnd('/');
-        var requestUri = $"{baseUrl}/locations/onelineaddress?address={Uri.EscapeDataString(address)}&benchmark=Public_AR_Current&format=json";
+        var requestUri = BuildRequestUri(options.Value.BaseUrl, address.Trim());
 
+        // FR-009 / contract: logs carry only a failure category or status code. Exception objects are
+        // never logged, because their messages can include the request URL, which holds the address.
         try
         {
             using var response = await httpClient.GetAsync(requestUri, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogWarning("Address geocoder returned HTTP status {StatusCode}", (int)response.StatusCode);
+                LogFailure("http-status", (int)response.StatusCode);
                 return GeocodeResult.Unavailable();
             }
 
             await using var content = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var document = await JsonDocument.ParseAsync(content, cancellationToken: cancellationToken);
-            if (!document.RootElement.TryGetProperty("result", out var result) ||
+            if (!TryGetObject(document.RootElement, "result", out var result) ||
                 !result.TryGetProperty("addressMatches", out var matches) ||
                 matches.ValueKind != JsonValueKind.Array)
             {
-                logger.LogWarning("Address geocoder response did not contain address matches");
+                LogFailure("invalid-schema");
                 return GeocodeResult.Unavailable();
             }
 
             if (matches.GetArrayLength() == 0)
-            {
                 return GeocodeResult.NotFound();
-            }
 
+            // The first match is authoritative when more than one is returned.
             var match = matches[0];
-            if (!match.TryGetProperty("matchedAddress", out var matchedAddressElement) ||
-                !match.TryGetProperty("coordinates", out var coordinates) ||
-                !coordinates.TryGetProperty("y", out var latitudeElement) ||
-                !coordinates.TryGetProperty("x", out var longitudeElement) ||
+            if (match.ValueKind != JsonValueKind.Object ||
+                !match.TryGetProperty("matchedAddress", out var matchedAddressElement) ||
                 matchedAddressElement.ValueKind != JsonValueKind.String ||
-                !latitudeElement.TryGetDouble(out var latitude) ||
-                !longitudeElement.TryGetDouble(out var longitude) ||
-                string.IsNullOrWhiteSpace(matchedAddressElement.GetString()) ||
+                !TryGetObject(match, "coordinates", out var coordinates) ||
+                !TryGetNumber(coordinates, "y", out var latitude) ||
+                !TryGetNumber(coordinates, "x", out var longitude) ||
                 !double.IsFinite(latitude) || !double.IsFinite(longitude) ||
                 latitude is < -90 or > 90 || longitude is < -180 or > 180)
             {
-                logger.LogWarning("Address geocoder response contained unusable match data");
+                LogFailure("invalid-match");
                 return GeocodeResult.Unavailable();
             }
 
-            return GeocodeResult.Found(matchedAddressElement.GetString()!, latitude, longitude);
+            var matchedAddress = matchedAddressElement.GetString();
+            if (string.IsNullOrWhiteSpace(matchedAddress))
+            {
+                LogFailure("invalid-match");
+                return GeocodeResult.Unavailable();
+            }
+
+            return DistanceCalculator.IsWithinCincinnatiArea(latitude, longitude)
+                ? GeocodeResult.Found(matchedAddress, latitude, longitude)
+                : GeocodeResult.OutsideArea(matchedAddress, latitude, longitude);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning("Address geocoder request timed out");
+            // HttpClient.Timeout elapsed. A cancelled request (the browser went away) is not caught
+            // here and propagates to the caller instead of being reported as a timeout.
+            LogFailure("timeout");
             return GeocodeResult.Unavailable();
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            logger.LogWarning(ex, "Address geocoder request failed");
+            LogFailure("network");
             return GeocodeResult.Unavailable();
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            logger.LogWarning(ex, "Address geocoder returned unreadable JSON");
+            LogFailure("invalid-json");
             return GeocodeResult.Unavailable();
         }
+    }
+
+    private void LogFailure(string errorType, int? statusCode = null) =>
+        logger.LogWarning("Address geocoder failed: {ErrorType} {StatusCode}", errorType, statusCode);
+
+    // TryGetProperty throws on a non-object, so the kind is checked first; a JSON array, string, or
+    // null where an object belongs is treated as an unusable response instead of crashing the page.
+    private static bool TryGetObject(JsonElement parent, string name, out JsonElement value)
+    {
+        value = default;
+        return parent.ValueKind == JsonValueKind.Object &&
+               parent.TryGetProperty(name, out value) &&
+               value.ValueKind == JsonValueKind.Object;
+    }
+
+    private static bool TryGetNumber(JsonElement parent, string name, out double value)
+    {
+        value = 0;
+        return parent.TryGetProperty(name, out var element) &&
+               element.ValueKind == JsonValueKind.Number &&
+               element.TryGetDouble(out value);
     }
 }

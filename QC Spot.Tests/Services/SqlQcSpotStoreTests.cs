@@ -60,6 +60,36 @@ public sealed class SqlQcSpotStoreTests
     }
 
     [TestMethod]
+    public void GeocodedListingRoundTripsThroughTheDatabase()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var marketplace = new QcSpotMarketplace(NewStore(catalog), catalog, NullLogger<QcSpotMarketplace>.Instance);
+        Assert.IsTrue(marketplace.TryCreateListing("Host", "412 Elm St", 2, 1.38m, catalog.GetGames()[0].Id, 30m,
+            "412 ELM ST, CINCINNATI, OH, 45220", 39.1218, -84.5120, out var error), error);
+
+        var loaded = NewStore(new SeededHomeGameCatalog()).Listings.Single();
+
+        Assert.AreEqual("412 Elm St", loaded.Address);
+        Assert.AreEqual("412 ELM ST, CINCINNATI, OH, 45220", loaded.MatchedAddress);
+        Assert.AreEqual(39.1218, loaded.Latitude);
+        Assert.AreEqual(-84.5120, loaded.Longitude);
+        Assert.AreEqual(1.38m, loaded.WalkingDistance);
+    }
+
+    [TestMethod]
+    public void LegacyListingStaysVisibleAndReservableThroughTheMarketplace()
+    {
+        var catalog = new SeededHomeGameCatalog();
+        var listing = NewListing(catalog.GetGames()[0].Id, totalSpaces: 1);
+        NewStore(catalog).AddListing(listing);
+        var marketplace = new QcSpotMarketplace(NewStore(catalog), catalog, NullLogger<QcSpotMarketplace>.Instance);
+
+        Assert.AreEqual(listing.Id, marketplace.GetOpenSpotProjections().Single().Id);
+        Assert.IsTrue(marketplace.TryReserve(listing.Id, "Fan", "fan@example.com", "ABC123", out _, out var error), error);
+        Assert.AreEqual(0, marketplace.GetOpenSpotProjections().Count);
+    }
+
+    [TestMethod]
     public void ReservationCannotExceedCapacity()
     {
         var catalog = new SeededHomeGameCatalog();

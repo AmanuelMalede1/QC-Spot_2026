@@ -13,11 +13,14 @@ internal sealed class FakeAddressGeocoder : IAddressGeocoder
 
     public int CallCount { get; private set; }
     public string? LastAddress { get; private set; }
+    public CancellationToken LastCancellationToken { get; private set; }
 
     public Task<GeocodeResult> GeocodeAsync(string address, CancellationToken cancellationToken = default)
     {
         CallCount++;
         LastAddress = address;
+        LastCancellationToken = cancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(_resolver(address));
     }
 }
