@@ -63,7 +63,8 @@ QC Spot/
 │   ├── Migrations/                  # additive neighborhood migration
 │   └── QcSpotDbContext.cs           # snapshot and refresh-state mappings
 ├── Models/
-│   └── NeighborhoodInsightSnapshot.cs
+│   ├── NeighborhoodInsightSnapshot.cs
+│   └── NeighborhoodInsightRefreshState.cs
 ├── Pages/
 │   ├── Index.cshtml                 # accessible Neighborhood insights section
 │   ├── Index.cshtml.cs              # local catalog projection only
@@ -71,6 +72,7 @@ QC Spot/
 ├── Services/
 │   ├── NeighborhoodInsightsClient.cs
 │   ├── NeighborhoodInsightsCatalog.cs
+│   ├── NeighborhoodInsightsSnapshotStore.cs
 │   ├── NeighborhoodInsightsRefreshWorker.cs
 │   ├── NeighborhoodInsightsContracts.cs
 │   └── NeighborhoodInsightsOptions.cs
@@ -80,7 +82,6 @@ QC Spot/
 
 QC Spot.Tests/
 ├── Integration/
-│   ├── NeighborhoodInsightsFeedContractTests.cs
 │   ├── NeighborhoodInsightsPageTests.cs
 │   └── NeighborhoodInsightsPersistenceTests.cs
 ├── Pages/
@@ -92,6 +93,8 @@ QC Spot.Tests/
 ```
 
 **Structure Decision**: Extend the existing single Razor Pages project and test project, mirroring features 003/004. Use a typed client for the external boundary, a catalog as the local read model/persistence coordinator, a hosted worker for refresh, and additive EF Core tables. Existing interfaces and request flows remain unchanged.
+
+`NeighborhoodInsightsClientTests.cs` is the authoritative feed contract test file. `NeighborhoodInsightsSnapshotStore` is the separate persistence class used by the catalog for startup loading and atomic snapshot/refresh-state replacement.
 
 ## Design Details
 
@@ -112,6 +115,10 @@ QC Spot.Tests/
 - Do not retry caller cancellation or non-transient statuses.
 - A refresh started while another refresh is running is skipped without an overlapping provider call or persistence operation.
 - Emit distinct structured events for refresh attempted, refresh succeeded, stale data retained, data unavailable, and snapshot save failed. These events contain only the safe provider, attempt, event/error category, skipped count, and status fields allowed by FR-016.
+
+#### Logging contract
+
+The catalog/worker MUST emit these exact structured event names: `RefreshAttempted`, `RefreshSucceeded`, `StaleDataRetained`, `DataUnavailable`, and `SnapshotSaveFailed`. The only allowed structured fields are `provider`, `attempt`, `eventCategory`, `errorCategory`, `skippedCount`, and `statusCode`. Logs MUST NOT contain URLs, response bodies, exception messages, credentials, tokens, or personal data.
 - Parse only the expected top-level array; wrong shape or malformed JSON is a safe refresh failure.
 - Never log request URL, response body, raw exception message, or source personal data.
 
@@ -119,7 +126,7 @@ QC Spot.Tests/
 
 - Add `NeighborhoodInsightSnapshots` with a stable key, normalized fields, source `SavedAtUtc`, and successful `SnapshotUpdatedAtUtc`.
 - Add a provider-keyed refresh-state row with last attempt, last success, last error category, and snapshot timestamp.
-- Add EF mappings, indexes for neighborhood identity and score/order reads, and one additive migration.
+- Add EF mappings, indexes for neighborhood identity and score/order reads, and one additive migration. `NeighborhoodInsightsSnapshotStore` owns startup loading and snapshot replacement persistence; the catalog uses it rather than embedding persistence queries.
 - On persistence replacement, delete/replace the previous snapshot in one transaction, then update refresh state. Existing tables are not changed.
 
 ### Presentation and API
@@ -128,9 +135,9 @@ QC Spot.Tests/
 - Use a semantic `<section>` with a heading, table caption, `<table>`, `<thead>`, `<tbody>`, and `<th scope="col">` header cells. Apply `role="status"` to empty, unavailable, and stale messages so assistive technologies announce them.
 - Show neighborhood, business type, safety score with one decimal place, growth score, overall score, and attribution timestamp in ET.
 - Show stale data as `Last updated {date} ET`; show a valid empty snapshot as `No neighborhood insights are available yet.`; show no-snapshot state as `Neighborhood insights are unavailable right now.`.
-- Keep the table readable at Pixel 7 and iPhone 14 widths without horizontal page scrolling.
+- Wrap the table in a Bootstrap `table-responsive` container so only the table can scroll when necessary and the page cannot scroll horizontally. Keep the table readable at Pixel 7 (`412x915`) and iPhone 14 (`390x844`) widths.
 - Add `/neighborhood-insights.json` as a Razor Pages JSON endpoint using the local catalog projection.
-- Add `wwwroot/schemas/neighborhood-insights.json` for the envelope and item fields; the response and items use `additionalProperties: false`, all item fields are required, and all score fields are constrained to 0–100.
+- Add `QC Spot/wwwroot/schemas/neighborhood-insights.json` during implementation for the envelope and item fields; the response and items use `additionalProperties: false`, all item fields are required, and all score fields are constrained to 0–100. No schema file is created under `specs/006-neighborhood-insights`.
 
 ## Constitution Re-check
 

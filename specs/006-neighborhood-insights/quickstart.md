@@ -53,11 +53,17 @@ All tests use fake `HttpMessageHandler` instances and SQLite in-memory contexts.
    - Verify the Metro Biz Advisor handler receives zero requests.
 
 9. **JSON schema**
-   - Validate the endpoint envelope against `wwwroot/schemas/neighborhood-insights.json`.
+	  - Validate the endpoint envelope against `QC Spot/wwwroot/schemas/neighborhood-insights.json`.
 	  - Verify metadata and displayed rows match the page projection.
    - Verify additional response/item properties, missing item fields, and scores outside 0–100 are rejected.
 
-10. **Regression**
+10. **Responsive accessibility**
+   - In Chrome DevTools device mode, select Pixel 7 at `412x915` and iPhone 14 at `390x844`.
+   - Verify the rendered table is inside a Bootstrap `table-responsive` container, the page has no horizontal scrolling, and only the table container can scroll if its content requires it.
+   - Verify the rendered markup includes the table caption and `<th scope="col">` header cells.
+
+
+11. **Regression**
 	- Run the complete `QC Spot.Tests` suite to confirm listing, reservation, rating, schedule, weather, geocoding, sorting, team-filter, and open-spots behavior remains unchanged.
 
 ## Manual smoke test
