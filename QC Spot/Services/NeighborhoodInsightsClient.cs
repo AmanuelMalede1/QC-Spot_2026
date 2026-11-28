@@ -110,8 +110,8 @@ public sealed class NeighborhoodInsightsClient(
     }
 
     private void LogFailure(int attempt, string errorCategory, int? statusCode) =>
-        logger.LogWarning("Neighborhood insights refresh failed for provider {Provider} on attempt {Attempt}: {ErrorCategory} {StatusCode}",
-            NeighborhoodInsightsOptions.ProviderName, attempt, errorCategory, statusCode);
+        logger.LogWarning("RefreshAttempted {provider} {attempt} {eventCategory} {errorCategory} {statusCode}",
+            NeighborhoodInsightsOptions.ProviderName, attempt, "provider", errorCategory, statusCode);
 
     private static bool IsTransient(HttpStatusCode statusCode) =>
         (int)statusCode >= 500 || statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests;

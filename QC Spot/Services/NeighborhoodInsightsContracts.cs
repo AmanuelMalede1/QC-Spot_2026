@@ -17,7 +17,9 @@ public sealed record NeighborhoodInsightsView(
     IReadOnlyList<NeighborhoodInsightSnapshot> Items,
     DateTimeOffset? UpdatedAtUtc,
     bool IsStale,
-    bool HasSnapshot);
+    bool HasSnapshot)
+{
+}
 
 public sealed record NeighborhoodInsightsJsonItem(
     string Neighborhood,

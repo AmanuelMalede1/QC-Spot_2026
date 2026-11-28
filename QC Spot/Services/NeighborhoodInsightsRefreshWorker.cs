@@ -27,7 +27,8 @@ public sealed class NeighborhoodInsightsRefreshWorker(
         }
         catch (Exception)
         {
-            logger.LogError("Neighborhood insights refresh worker failed for provider {Provider} with {ErrorCategory}", NeighborhoodInsightsOptions.ProviderName, "worker");
+            logger.LogError("DataUnavailable {provider} {eventCategory} {errorCategory}",
+                NeighborhoodInsightsOptions.ProviderName, "worker", "worker");
         }
     }
 }

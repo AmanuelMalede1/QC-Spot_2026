@@ -46,14 +46,16 @@ public sealed class NeighborhoodInsightsCatalog(
     {
         if (!await refreshGate.WaitAsync(0, cancellationToken))
         {
-            logger.LogInformation("Neighborhood insights refresh skipped for provider {Provider} with {SkippedCount} skipped refresh", ProviderName, 1);
+            logger.LogInformation("RefreshAttempted {provider} {attempt} {eventCategory} {skippedCount}",
+                ProviderName, 0, "skipped", 1);
             return;
         }
 
         try
         {
             var attemptTime = timeProvider.GetUtcNow();
-            logger.LogInformation("Neighborhood insights refresh attempted for provider {Provider} on attempt {Attempt}", ProviderName, 1);
+            logger.LogInformation("RefreshAttempted {provider} {attempt} {eventCategory}",
+                ProviderName, 1, "refresh");
             var feed = await client.GetInsightsAsync(cancellationToken);
             if (feed is null)
             {
@@ -75,7 +77,8 @@ public sealed class NeighborhoodInsightsCatalog(
                 state = new(rows, attemptTime, false, true);
                 refreshState = nextState;
             }
-            logger.LogInformation("Neighborhood insights refresh succeeded for provider {Provider} with {SkippedCount} skipped records", ProviderName, feed.Count - rows.Count);
+            logger.LogInformation("RefreshSucceeded {provider} {attempt} {eventCategory} {skippedCount}",
+                ProviderName, 1, "refresh", Math.Max(0, feed.Count - rows.Count));
 
             try
             {
@@ -83,7 +86,8 @@ public sealed class NeighborhoodInsightsCatalog(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError("Neighborhood insights snapshot save failed for provider {Provider} with {ErrorCategory}", ProviderName, "persistence");
+                logger.LogError("SnapshotSaveFailed {provider} {eventCategory} {errorCategory}",
+                    ProviderName, "persistence", "save");
             }
         }
         finally
@@ -149,8 +153,10 @@ public sealed class NeighborhoodInsightsCatalog(
         }
 
         if (current.HasSnapshot)
-            logger.LogWarning("Neighborhood insights stale data retained for provider {Provider} with {ErrorCategory}", ProviderName, errorCategory);
+            logger.LogWarning("StaleDataRetained {provider} {eventCategory} {errorCategory}",
+                ProviderName, "refresh", errorCategory);
         else
-            logger.LogWarning("Neighborhood insights data unavailable for provider {Provider} with {ErrorCategory}", ProviderName, errorCategory);
+            logger.LogWarning("DataUnavailable {provider} {eventCategory} {errorCategory}",
+                ProviderName, "refresh", errorCategory);
     }
 }

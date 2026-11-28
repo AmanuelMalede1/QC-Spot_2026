@@ -106,12 +106,12 @@
 
 ## Phase 7: Convergence
 
-- [ ] T043 Move the Neighborhood Insights section below Available parking and retain the required responsive/accessibility markup per FR-007 (contradicts)
-- [ ] T044 Add Metro Biz Advisor attribution, Eastern-Time data timestamp, and one-decimal safety score formatting to the page projection per FR-008 (partial)
-- [ ] T045 Render the required `Last updated {date} ET` stale-data message using the retained snapshot timestamp per FR-012 (partial)
-- [ ] T046 Remove request-time neighborhood persistence loads and ensure the background worker performs startup loading so page, handler, and JSON reads remain memory-only per the plan and SC-002 (contradicts)
-- [ ] T047 Emit distinct structured RefreshAttempted, RefreshSucceeded, StaleDataRetained, DataUnavailable, and SnapshotSaveFailed lifecycle events using only the allowed safe fields per FR-016 (partial)
-- [ ] T048 Add deterministic MSTest coverage for worker startup ordering, request-time database isolation, exact page attribution/timestamp/formatting, stale messaging, and structured lifecycle logging per the plan and Constitution II-III (missing)
+- [x] T043 Move the Neighborhood Insights section below Available parking and retain the required responsive/accessibility markup per FR-007 (contradicts)
+- [x] T044 Add Metro Biz Advisor attribution, Eastern-Time data timestamp, and one-decimal safety score formatting to the page projection per FR-008 (partial)
+- [x] T045 Render the required `Last updated {date} ET` stale-data message using the retained snapshot timestamp per FR-012 (partial)
+- [x] T046 Remove request-time neighborhood persistence loads and ensure the background worker performs startup loading so page, handler, and JSON reads remain memory-only per the plan and SC-002 (contradicts)
+- [x] T047 Emit distinct structured RefreshAttempted, RefreshSucceeded, StaleDataRetained, DataUnavailable, and SnapshotSaveFailed lifecycle events using only the allowed safe fields per FR-016 (partial)
+- [x] T048 Add deterministic MSTest coverage for worker startup ordering, request-time database isolation, exact page attribution/timestamp/formatting, stale messaging, and structured lifecycle logging per the plan and Constitution II-III (missing)
 
 ---
 
