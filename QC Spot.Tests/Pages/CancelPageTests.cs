@@ -1,28 +1,22 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
-using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
+using static QC_Spot.Tests.Pages.PageModelTestContext;
 
 namespace QC_Spot.Tests.Pages;
 
 [TestClass]
-public sealed class IndexCancellationTests
+public sealed class CancelPageTests
 {
     [TestMethod]
     public async Task ReservationHandlerBindsOnlyReservationFormPrefix()
     {
         var (catalog, _, marketplace) = CreateMarketplace();
         var listingId = CreateListing(marketplace, catalog);
-        var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = CreateParkingModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Reservation.ListingId"] = listingId.ToString(),
             ["Reservation.FanName"] = "Fan",
@@ -32,19 +26,42 @@ public sealed class IndexCancellationTests
             ["Cancellation.Email"] = "not-an-email"
         });
 
-        await model.OnPostReserveAsync();
+        var result = await model.OnPostReserveAsync();
 
-        Assert.IsNotNull(model.ConfirmedReservation);
-        Assert.AreEqual("fan@example.com", model.ConfirmedReservation.Email);
+        Assert.IsInstanceOfType<RedirectToPageResult>(result, ModelErrors(model));
+        Assert.AreEqual("fan@example.com", marketplace.GetReservations().Single().Email);
         Assert.IsTrue(model.ModelState.IsValid);
     }
 
     [TestMethod]
-    public async Task CancellationHandlerBindsOnlyCancellationFormPrefixAndRestoresCapacity()
+    public void CancelPageFillsInTheConfirmationIdFromTheLink()
+    {
+        // Review item 4: the confirmation on Find parking links here with ?id=.
+        var id = Guid.NewGuid();
+        var model = AttachGet(new CancelModel(CreateMarketplace().Marketplace), $"?id={id}");
+
+        model.OnGet(id);
+
+        Assert.AreEqual(id, model.Cancellation.ReservationId);
+        Assert.IsTrue(model.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void CancelPageStartsBlankWithoutAnId()
+    {
+        var model = AttachGet(new CancelModel(CreateMarketplace().Marketplace), "");
+
+        model.OnGet(null);
+
+        Assert.IsNull(model.Cancellation.ReservationId);
+    }
+
+    [TestMethod]
+    public async Task CancellationBindsOnlyCancellationFormRestoresCapacityAndRedirectsToCancelPage()
     {
         var (catalog, store, marketplace) = CreateMarketplace();
         var listingId = CreateListing(marketplace, catalog, 2);
-        var reservationPage = CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var reservationPage = CreateParkingModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Reservation.ListingId"] = listingId.ToString(),
             ["Reservation.FanName"] = "Fan",
@@ -53,9 +70,9 @@ public sealed class IndexCancellationTests
             ["Cancellation.ReservationId"] = "not-a-guid"
         });
         await reservationPage.OnPostReserveAsync();
-        var reservation = reservationPage.ConfirmedReservation;
+        var reservation = marketplace.GetReservations().SingleOrDefault();
         Assert.IsNotNull(reservation);
-        var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = CreateCancelModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Cancellation.ReservationId"] = reservation.Id.ToString(),
             ["Cancellation.Email"] = reservation.Email,
@@ -64,28 +81,26 @@ public sealed class IndexCancellationTests
             ["Reservation.Email"] = "not-an-email"
         });
 
-        var cancelResult = await model.OnPostCancelAsync();
+        var cancelResult = await model.OnPostAsync() as RedirectToPageResult;
 
         Assert.IsTrue(store.Reservations.Single().IsCanceled);
         Assert.AreEqual(2, marketplace.GetProjection(listingId)!.AvailableSpaces);
         Assert.IsTrue(model.ModelState.IsValid);
-        Assert.IsTrue(model.TempData.ContainsKey("Success"));
-        Assert.IsInstanceOfType<RedirectToPageResult>(cancelResult);
+        Assert.AreEqual("Your parking reservation has been canceled.", model.TempData["Success"]);
+        // FR-008: Post/Redirect/Get back to the Cancel page itself.
+        Assert.IsNotNull(cancelResult);
+        Assert.IsNull(cancelResult.PageName);
     }
 
     [TestMethod]
-    public async Task CancellationHandlerShowsFriendlyErrorForWrongEmail()
+    public async Task CancellationShowsFriendlyErrorForWrongEmail()
     {
         var (catalog, store, marketplace) = CreateMarketplace();
         var listingId = CreateListing(marketplace, catalog, 2);
         Assert.IsTrue(marketplace.TryReserve(listingId, "Fan", "fan@example.com", "ABC123", out var reservation, out var reserveError), reserveError);
-        var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
-        {
-            ["Cancellation.ReservationId"] = reservation!.Id.ToString(),
-            ["Cancellation.Email"] = "wrong@example.com"
-        });
+        var model = CreateCancelModel(marketplace, CancelForm(reservation!.Id, "wrong@example.com"));
 
-        var result = await model.OnPostCancelAsync();
+        var result = await model.OnPostAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.IsFalse(store.Reservations.Single().IsCanceled);
@@ -94,17 +109,13 @@ public sealed class IndexCancellationTests
     }
 
     [TestMethod]
-    public async Task CancellationHandlerShowsFriendlyErrorForUnknownReservation()
+    public async Task CancellationShowsFriendlyErrorForUnknownReservation()
     {
         var (catalog, store, marketplace) = CreateMarketplace();
         var listingId = CreateListing(marketplace, catalog, 2);
-        var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
-        {
-            ["Cancellation.ReservationId"] = Guid.NewGuid().ToString(),
-            ["Cancellation.Email"] = "fan@example.com"
-        });
+        var model = CreateCancelModel(marketplace, CancelForm(Guid.NewGuid(), "fan@example.com"));
 
-        var result = await model.OnPostCancelAsync();
+        var result = await model.OnPostAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.AreEqual(0, store.Reservations.Count);
@@ -113,19 +124,15 @@ public sealed class IndexCancellationTests
     }
 
     [TestMethod]
-    public async Task CancellationHandlerShowsFriendlyErrorForAlreadyCanceledReservation()
+    public async Task CancellationShowsFriendlyErrorForAlreadyCanceledReservation()
     {
         var (catalog, store, marketplace) = CreateMarketplace();
         var listingId = CreateListing(marketplace, catalog, 2);
         Assert.IsTrue(marketplace.TryReserve(listingId, "Fan", "fan@example.com", "ABC123", out var reservation, out var reserveError), reserveError);
         Assert.IsTrue(marketplace.TryCancel(reservation!.Id, reservation.Email, out var cancelError), cancelError);
-        var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
-        {
-            ["Cancellation.ReservationId"] = reservation.Id.ToString(),
-            ["Cancellation.Email"] = reservation.Email
-        });
+        var model = CreateCancelModel(marketplace, CancelForm(reservation.Id, reservation.Email));
 
-        var result = await model.OnPostCancelAsync();
+        var result = await model.OnPostAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.IsTrue(store.Reservations.Single().IsCanceled);
@@ -134,19 +141,15 @@ public sealed class IndexCancellationTests
     }
 
     [TestMethod]
-    public async Task CancellationHandlerShowsFriendlyErrorAfterGameStarts()
+    public async Task CancellationShowsFriendlyErrorAfterGameStarts()
     {
         var (catalog, store, marketplace) = CreateMarketplace();
         var listingId = CreateListing(marketplace, catalog, 2);
         Assert.IsTrue(marketplace.TryReserve(listingId, "Fan", "fan@example.com", "ABC123", out var reservation, out var reserveError), reserveError);
         catalog.GetGames()[0].Start = DateTimeOffset.Now.AddMinutes(-1);
-        var model = CreatePageModel(marketplace, new Dictionary<string, StringValues>
-        {
-            ["Cancellation.ReservationId"] = reservation!.Id.ToString(),
-            ["Cancellation.Email"] = reservation.Email
-        });
+        var model = CreateCancelModel(marketplace, CancelForm(reservation!.Id, reservation.Email));
 
-        var result = await model.OnPostCancelAsync();
+        var result = await model.OnPostAsync();
 
         Assert.IsInstanceOfType<PageResult>(result);
         Assert.IsFalse(store.Reservations.Single().IsCanceled);
@@ -155,16 +158,38 @@ public sealed class IndexCancellationTests
     }
 
     [TestMethod]
-    public void HomePageDisplaysConfirmationIdAndCancellationForm()
+    public async Task CancellationWithMissingFieldsShowsValidationErrors()
     {
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        var (_, _, marketplace) = CreateMarketplace();
+        var model = CreateCancelModel(marketplace, new Dictionary<string, StringValues>());
 
-        StringAssert.Contains(page, "Model.ConfirmedReservation.Id");
-        StringAssert.Contains(page, "asp-page-handler=\"Cancel\"");
-        StringAssert.Contains(page, "asp-for=\"Cancellation.ReservationId\"");
-        StringAssert.Contains(page, "asp-for=\"Cancellation.Email\"");
+        var result = await model.OnPostAsync();
+
+        Assert.IsInstanceOfType<PageResult>(result);
+        Assert.IsFalse(model.ModelState.IsValid);
     }
+
+    [TestMethod]
+    public void ParkingShowsConfirmationIdAndCancelPageShowsOnlyTheCancellationForm()
+    {
+        var parking = ReadPage("Parking.cshtml");
+        var cancel = ReadPage("Cancel.cshtml");
+
+        StringAssert.Contains(parking, "Model.ConfirmationId");
+        StringAssert.Contains(parking, "asp-page=\"/Cancel\" asp-route-id=\"@confirmationId\"");
+        StringAssert.Contains(parking, "asp-page=\"/Rate\" asp-route-id=\"@confirmationId\"");
+        StringAssert.Contains(cancel, "asp-for=\"Cancellation.ReservationId\"");
+        StringAssert.Contains(cancel, "asp-for=\"Cancellation.Email\"");
+        Assert.AreEqual(1, cancel.Split("<form").Length - 1, "The Cancel page has exactly one form.");
+        Assert.IsFalse(cancel.Contains("Rating.", StringComparison.Ordinal));
+        Assert.IsFalse(cancel.Contains("Listing.", StringComparison.Ordinal));
+    }
+
+    private static Dictionary<string, StringValues> CancelForm(Guid reservationId, string email) => new()
+    {
+        ["Cancellation.ReservationId"] = reservationId.ToString(),
+        ["Cancellation.Email"] = email
+    };
 
     private static (SeededHomeGameCatalog Catalog, InMemoryQcSpotStore Store, QcSpotMarketplace Marketplace) CreateMarketplace()
     {
@@ -177,39 +202,5 @@ public sealed class IndexCancellationTests
     {
         Assert.IsTrue(marketplace.TryCreateListing("Host", "123 Main St", spaces, 0.5m, catalog.GetGames()[0].Id, 25m, out var error), error);
         return marketplace.GetOpenListings().Single().Id;
-    }
-
-    internal static IndexModel CreatePageModel(IQcSpotMarketplace marketplace, Dictionary<string, StringValues> values, IAddressGeocoder? geocoder = null)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddMvcCore();
-        var serviceProvider = services.BuildServiceProvider();
-        var httpContext = new DefaultHttpContext { RequestServices = serviceProvider };
-        httpContext.Request.Method = "POST";
-        httpContext.Request.ContentType = "application/x-www-form-urlencoded";
-        httpContext.Request.Form = new FormCollection(values);
-        var actionContext = new ActionContext(httpContext, new RouteData(), new PageActionDescriptor(), new ModelStateDictionary());
-        var pageContext = new PageContext(actionContext)
-        {
-            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), actionContext.ModelState),
-            ValueProviderFactories = serviceProvider.GetRequiredService<IOptions<MvcOptions>>().Value.ValueProviderFactories
-        };
-        var model = new IndexModel(marketplace, geocoder ?? new FakeAddressGeocoder())
-        {
-            PageContext = pageContext,
-            TempData = new TempDataDictionary(httpContext, new EmptyTempDataProvider())
-        };
-        return model;
-    }
-
-    private static string ModelErrors(IndexModel model) =>
-        string.Join(" ", model.ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage));
-
-    private sealed class EmptyTempDataProvider : ITempDataProvider
-    {
-        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
-
-        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 }

@@ -1,0 +1,48 @@
+@page
+@model CancelModel
+@{
+    ViewData["Title"] = "Cancel a reservation";
+}
+
+@section Hero {
+    <section class="page-banner" aria-labelledby="page-heading">
+        <div class="container py-4 py-md-5">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-lg-6">
+                    <p class="eyebrow mb-2">Cancel</p>
+                    <h1 id="page-heading" class="display-6 fw-bold">Cancel a parking reservation</h1>
+                    <p class="lead text-secondary mb-0">Plans change. Cancel any time before the game starts and the spot opens up for another fan.</p>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <img class="page-banner-image" src="~/Images/cancel-river.jpg" width="960" height="540" loading="lazy" alt="The John A. Roebling Suspension Bridge crossing the Ohio River into downtown Cincinnati" />
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="form-panel p-4 p-md-5 mb-4" aria-labelledby="cancel-heading">
+    <h2 id="cancel-heading" class="h3 section-heading">Your reservation details</h2>
+    <p class="text-secondary">Enter the confirmation ID and email address used when you made the reservation.</p>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <form method="post" class="row g-3 align-items-end">
+        <div class="col-12 col-md-5">
+            <label asp-for="Cancellation.ReservationId" class="form-label"></label>
+            <input asp-for="Cancellation.ReservationId" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Cancellation.ReservationId" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-md-5">
+            <label asp-for="Cancellation.Email" class="form-label"></label>
+            <input asp-for="Cancellation.Email" class="form-control" type="email" autocomplete="email" />
+            <span asp-validation-for="Cancellation.Email" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-md-2">
+            <button class="btn btn-outline-danger w-100" type="submit">Cancel reservation</button>
+        </div>
+    </form>
+    <p class="small text-secondary mt-4 mb-0">Lost your confirmation ID? It was shown when you reserved. Need a new spot? <a asp-page="/Parking">Find parking</a>.</p>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -3,44 +3,40 @@
 @using QC_Spot.Models
 @using QC_Spot.Services
 @{
-    ViewData["Title"] = "Parking near Cincinnati stadiums";
+    ViewData["Title"] = "Game-day parking in Cincinnati";
 }
 
-<div class="hero-panel rounded-4 p-4 p-md-5 mb-4">
-    <p class="eyebrow mb-2">Park close. Cheer louder.</p>
-    <h1 class="display-5 fw-bold">Find game-day parking in Cincinnati</h1>
-    <p class="lead mb-0">QC Spot connects fans with nearby driveway and yard parking for Bengals, Reds, and FC Cincinnati home games.</p>
-</div>
-
-@if (TempData["Success"] is string success)
-{
-    <div class="alert alert-success" role="status">@success</div>
-}
-
-@if (Model.ConfirmedReservation is not null)
-{
-    <div class="alert alert-info" role="status">
-        Save your reservation confirmation ID: <code>@Model.ConfirmedReservation.Id</code>
-    </div>
+@section Hero {
+    <section class="hero" aria-labelledby="hero-heading">
+        <img class="hero-image" src="~/Images/hero-skyline.jpg" width="1280" height="960" alt="The Cincinnati skyline and the John A. Roebling Suspension Bridge over the Ohio River" />
+        <div class="container">
+            <div class="hero-content">
+                <p class="eyebrow mb-2">Park close. Cheer louder.</p>
+                <h1 id="hero-heading" class="display-5 fw-bold">Find game-day parking in Cincinnati</h1>
+                <p class="lead mb-4">QC Spot connects fans with nearby driveway and yard parking for Bengals, Reds, and FC Cincinnati home games.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-light btn-lg" asp-page="/Parking">Find parking</a>
+                    <a class="btn btn-outline-light btn-lg" href="#list-heading">List your spot</a>
+                </div>
+            </div>
+        </div>
+    </section>
 }
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
 <section class="mb-5" aria-labelledby="games-heading">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 id="games-heading" class="h3 mb-0">Upcoming home games</h2>
-        <a class="btn btn-outline-primary btn-sm" asp-page="/OpenSpots">Open spots JSON</a>
-    </div>
+    <h2 id="games-heading" class="h3 section-heading mb-3">Upcoming home games</h2>
     <div class="row g-3">
         @foreach (var game in Model.UpcomingGames)
         {
-            <div class="col-12 col-md-4">
-                <article class="card h-100 shadow-sm">
+            <div class="col-12 col-md-6 col-lg-4">
+                <article class="card game-card h-100 shadow-sm">
                     <div class="card-body">
                         <h3 class="h5">@game.DisplayTeam vs. @game.Opponent</h3>
-                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@(game.IsTimeTbd ? ScheduleTime.ToEastern(game.Start).ToString("yyyy-MM-dd") : game.Start.ToString("o"))">@ScheduleTime.FormatGameStart(game)</time></p>
-                        <p class="text-secondary mb-0">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
-                        <p class="small mb-0 weather">
+                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@ScheduleTime.MachineReadableStart(game)">@ScheduleTime.FormatGameStart(game)</time></p>
+                        <p class="text-secondary mb-1">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
+                        <p class="small mb-2 weather">
                             <span class="visually-hidden">Game-time weather:</span>
                             @foreach (var line in Model.WeatherLines(game.Id))
                             {
@@ -49,8 +45,9 @@
                         </p>
                         @if (game.IsStale)
                         {
-                            <p class="small text-warning mb-0" role="status">Schedule may be out of date; last updated @ScheduleTime.FormatEastern(game.LastUpdated)</p>
+                            <p class="small text-warning-emphasis mb-2" role="status">Schedule may be out of date; last updated @ScheduleTime.FormatEastern(game.LastUpdated)</p>
                         }
+                        <a class="small fw-semibold" asp-page="/Parking" asp-route-team="@game.Team">See @game.DisplayTeam parking</a>
                     </div>
                 </article>
             </div>
@@ -58,179 +55,26 @@
     </div>
 </section>
 
-<section class="mb-5" aria-labelledby="spots-heading">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
-        <h2 id="spots-heading" class="h3 mb-0">Available parking</h2>
-        @* One GET form for both choices, so filtering never resets the sort and sorting never resets the filter. *@
-        <form method="get" role="search" aria-label="Filter and sort parking" class="d-flex flex-column flex-sm-row align-items-sm-end gap-2">
-            <div>
-                <label for="team" class="form-label mb-1">Team</label>
-                <select asp-for="TeamQuery" asp-items="Model.TeamOptions" id="team" name="team" class="form-select">
-                    <option value="">All teams</option>
-                </select>
-            </div>
-            <div>
-                <label for="sort" class="form-label mb-1">Sort by</label>
-                <select asp-for="Sort" id="sort" name="sort" class="form-select">
-                    <option value="@IndexModel.ClosestSort">Closest first</option>
-                    <option value="@IndexModel.PriceLowToHighSort">Price low to high</option>
-                    <option value="@IndexModel.PriceHighToLowSort">Price high to low</option>
-                </select>
-            </div>
-            <button class="btn btn-outline-primary" type="submit">Apply</button>
-        </form>
-    </div>
-    @if (Model.OpenSpots.Count == 0)
-    {
-        <div class="alert alert-info" role="status">@Model.EmptySpotsMessage</div>
-    }
-    else
-    {
-        <div class="row g-3">
-            @foreach (var spot in Model.OpenSpots)
-            {
-                <div class="col-12 col-lg-6">
-                    <article class="card h-100 shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between gap-3">
-                                <div>
-                                    <h3 class="h5 mb-1">@spot.Address</h3>
-                                    <p class="text-secondary mb-2">@spot.Game.DisplayTeam vs. @spot.Game.Opponent · @ScheduleTime.FormatEasternDate(spot.Game.Start)</p>
-                                </div>
-                                <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
-                            </div>
-                            <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles from @spot.DistanceFrom ·@spot.AvailableSpaces available</p>
-                            <p class="small mb-1 weather">
-                                <span class="visually-hidden">Game-time weather:</span>
-                                @foreach (var line in WeatherDisplay.Lines(spot.Weather))
-                                {
-                                    <span class="d-block">@line</span>
-                                }
-                            </p>
-                            <p class="small mb-3">
-                                <span aria-label="Rating">@(spot.AverageRating is double average ? $"{average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
-                            </p>
-                            <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
-                                <input type="hidden" asp-for="Reservation.ListingId" value="@spot.Id" />
-                                <input type="hidden" name="sort" value="@Model.Sort" />
-                                <input type="hidden" name="team" value="@Model.TeamQuery" />
-                                <div class="row g-2">
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.FanName">Your name</label><input class="form-control" asp-for="Reservation.FanName" placeholder="Your name" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.Email">Email</label><input class="form-control" asp-for="Reservation.Email" placeholder="Email" type="email" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.LicensePlate">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" placeholder="License plate" /></div>
-                                </div>
-                                <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
-                                <button class="btn btn-primary" type="submit">Reserve one spot</button>
-                            </form>
-                        </div>
-                    </article>
+<section class="listing-panel rounded-4 p-4 p-md-5 mb-4" aria-labelledby="list-heading">
+    <div class="row g-4 align-items-stretch">
+        <div class="col-12 col-lg-5">
+            <img class="listing-image" src="~/Images/share-street.jpg" width="960" height="720" loading="lazy" alt="Cars parked along a tree-lined street of brick row houses in Over-the-Rhine, Cincinnati" />
+        </div>
+        <div class="col-12 col-lg-7">
+            <h2 id="list-heading" class="h3">Have a spot to share?</h2>
+            <p>List your driveway or yard space for an upcoming home game. We check your address and show fans how far you are from Fountain Square.</p>
+            <form method="post" asp-page-handler="List">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6"><label asp-for="Listing.HomeownerName" class="form-label"></label><input asp-for="Listing.HomeownerName" class="form-control" autocomplete="name" /><span asp-validation-for="Listing.HomeownerName" class="text-danger"></span></div>
+                    <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" autocomplete="address-line1" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
+                    <div class="col-6 col-md-4"><label asp-for="Listing.TotalSpaces" class="form-label"></label><input asp-for="Listing.TotalSpaces" class="form-control" /><span asp-validation-for="Listing.TotalSpaces" class="text-danger"></span></div>
+                    <div class="col-6 col-md-4"><label asp-for="Listing.PricePerSpot" class="form-label"></label><input asp-for="Listing.PricePerSpot" class="form-control" /><span asp-validation-for="Listing.PricePerSpot" class="text-danger"></span></div>
+                    <div class="col-12 col-md-4"><label asp-for="Listing.GameId" class="form-label">Game day</label><select asp-for="Listing.GameId" class="form-select"><option value="">Choose a game</option>@foreach (var game in Model.UpcomingGames) { <option value="@game.Id">@game.DisplayTeam — @ScheduleTime.FormatEasternDate(game.Start)</option> }</select><span asp-validation-for="Listing.GameId" class="text-danger"></span></div>
                 </div>
-            }
+                <button class="btn btn-accent mt-4" type="submit">List my parking spot</button>
+            </form>
         </div>
-    }
-</section>
-
-<section class="mb-5" aria-labelledby="neighborhood-insights-heading">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h2 id="neighborhood-insights-heading" class="h3 mb-1">Neighborhood insights</h2>
-            <p class="text-secondary mb-0">Metro Biz Advisor safety and growth signals.</p>
-        </div>
-        <a class="btn btn-outline-primary btn-sm" href="/neighborhood-insights.json">JSON</a>
     </div>
-    @if (!Model.NeighborhoodInsights.HasSnapshot)
-    {
-        <div class="alert alert-info" role="status">Neighborhood insights are unavailable right now.</div>
-    }
-    else if (Model.NeighborhoodInsights.Items.Count == 0)
-    {
-        <div class="alert alert-info" role="status">No neighborhood insights are available yet.</div>
-    }
-    else
-    {
-        @if (Model.NeighborhoodInsights.IsStale)
-        {
-            <div class="alert alert-warning" role="status">Last updated @Model.NeighborhoodInsightsUpdatedAtEastern</div>
-        }
-        <div class="table-responsive">
-            <table class="table table-striped align-middle">
-                <caption class="visually-hidden">Neighborhood safety, growth, and overall scores from Metro Biz Advisor</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Neighborhood</th>
-                        <th scope="col">Business type</th>
-                        <th scope="col">Safety</th>
-                        <th scope="col">Growth</th>
-                        <th scope="col">Overall</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var insight in Model.NeighborhoodInsights.Items)
-                    {
-                        <tr>
-                            <th scope="row">@insight.Neighborhood</th>
-                            <td>@insight.BusinessType</td>
-                            <td>@insight.SafetyScore.ToString("0.0")</td>
-                            <td>@insight.GrowthScore.ToString("0.0")</td>
-                            <td>@insight.OverallScore.ToString("0.0")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <p class="small text-secondary mb-0">Source: Metro Biz Advisor · Data as of @Model.NeighborhoodInsightsUpdatedAtEastern</p>
-    }
-</section>
-
-<section class="border rounded-4 p-4 mb-5" aria-labelledby="cancel-heading">
-    <h2 id="cancel-heading" class="h3">Cancel a parking reservation</h2>
-    <p class="text-secondary">Enter the confirmation ID and email address used when you made the reservation.</p>
-    <form method="post" asp-page-handler="Cancel" class="row g-3 align-items-end">
-        <input type="hidden" name="sort" value="@Model.Sort" />
-        <input type="hidden" name="team" value="@Model.TeamQuery" />
-        <div class="col-12 col-md-5">
-            <label asp-for="Cancellation.ReservationId" class="form-label"></label>
-            <input asp-for="Cancellation.ReservationId" class="form-control" autocomplete="off" />
-            <span asp-validation-for="Cancellation.ReservationId" class="text-danger"></span>
-        </div>
-        <div class="col-12 col-md-5">
-            <label asp-for="Cancellation.Email" class="form-label"></label>
-            <input asp-for="Cancellation.Email" class="form-control" type="email" autocomplete="email" />
-            <span asp-validation-for="Cancellation.Email" class="text-danger"></span>
-        </div>
-        <div class="col-12 col-md-2">
-            <button class="btn btn-outline-danger w-100" type="submit">Cancel reservation</button>
-        </div>
-    </form>
-</section>
-
-<section class="listing-panel rounded-4 p-4 mb-5" aria-labelledby="list-heading">
-    <h2 id="list-heading" class="h3">Have a spot to share?</h2>
-    <p>List your driveway or yard space for an upcoming home game.</p>
-    <form method="post" asp-page-handler="List">
-        <input type="hidden" name="sort" value="@Model.Sort" />
-        <input type="hidden" name="team" value="@Model.TeamQuery" />
-        <div class="row g-3">
-            <div class="col-12 col-md-6"><label asp-for="Listing.HomeownerName" class="form-label"></label><input asp-for="Listing.HomeownerName" class="form-control" /><span asp-validation-for="Listing.HomeownerName" class="text-danger"></span></div>
-            <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
-            <div class="col-6 col-md-3"><label asp-for="Listing.TotalSpaces" class="form-label"></label><input asp-for="Listing.TotalSpaces" class="form-control" /><span asp-validation-for="Listing.TotalSpaces" class="text-danger"></span></div>
-            <div class="col-12 col-md-3"><label asp-for="Listing.GameId" class="form-label">Game day</label><select asp-for="Listing.GameId" class="form-select"><option value="">Choose a game</option>@foreach (var game in Model.UpcomingGames) { <option value="@game.Id">@game.DisplayTeam — @ScheduleTime.FormatEasternDate(game.Start)</option> }</select><span asp-validation-for="Listing.GameId" class="text-danger"></span></div>
-            <div class="col-12 col-md-3"><label asp-for="Listing.PricePerSpot" class="form-label"></label><input asp-for="Listing.PricePerSpot" class="form-control" /><span asp-validation-for="Listing.PricePerSpot" class="text-danger"></span></div>
-        </div>
-        <button class="btn btn-dark mt-4" type="submit">List my parking spot</button>
-    </form>
-</section>
-
-<section class="border rounded-4 p-4" aria-labelledby="rate-heading">
-    <h2 id="rate-heading" class="h3">Rate a spot after your game</h2>
-    <p class="text-secondary">Use your reservation confirmation after the game to leave one rating from 1 to 5 stars.</p>
-    <form method="post" asp-page-handler="Rate" class="row g-3 align-items-end">
-        <input type="hidden" name="sort" value="@Model.Sort" />
-        <input type="hidden" name="team" value="@Model.TeamQuery" />
-        <div class="col-12 col-md-6"><label asp-for="Rating.ReservationId" class="form-label">Reservation confirmation</label><input asp-for="Rating.ReservationId" class="form-control" placeholder="Confirmation ID" /></div>
-        <div class="col-6 col-md-3"><label asp-for="Rating.Stars" class="form-label">Stars (1–5)</label><input asp-for="Rating.Stars" class="form-control" min="1" max="5" /></div>
-        <div class="col-6 col-md-3"><button class="btn btn-outline-dark w-100" type="submit">Submit rating</button></div>
-    </form>
 </section>
 
 @section Scripts {

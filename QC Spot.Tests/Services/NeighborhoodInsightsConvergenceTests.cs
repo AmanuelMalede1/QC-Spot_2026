@@ -49,7 +49,7 @@ public sealed class NeighborhoodInsightsConvergenceTests
             new NeighborhoodInsightsSnapshotStore(factory),
             TimeProvider.System,
             NullLogger<NeighborhoodInsightsCatalog>.Instance);
-        var model = new IndexModel(marketplace, new FakeAddressGeocoder(), catalog);
+        var model = new ParkingModel(marketplace, catalog);
 
         model.OnGet();
 
@@ -101,7 +101,7 @@ public sealed class NeighborhoodInsightsConvergenceTests
     private static string ReadHomePage()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        return File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        return File.ReadAllText(Path.Combine(root, "Pages", "Parking.cshtml"));
     }
 }
 

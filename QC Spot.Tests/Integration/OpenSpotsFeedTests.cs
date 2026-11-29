@@ -65,7 +65,7 @@ public sealed class OpenSpotsFeedTests
     }
 
     [TestMethod]
-    public void FeedRemainsClosestFirstRegardlessOfHomePageSort()
+    public void FeedRemainsClosestFirstRegardlessOfParkingPageSort()
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
@@ -73,14 +73,14 @@ public sealed class OpenSpotsFeedTests
         var game = catalog.GetGames()[0];
         marketplace.TryCreateListing("Far Host", "Far St", 1, 2m, game.Id, 10m, out _);
         marketplace.TryCreateListing("Near Host", "Near St", 1, .2m, game.Id, 20m, out _);
-        var homePage = new IndexModel(marketplace, new FakeAddressGeocoder()) { Sort = IndexModel.PriceLowToHighSort };
-        homePage.OnGet();
+        var parkingPage = new ParkingModel(marketplace) { Sort = ParkingModel.PriceLowToHighSort };
+        parkingPage.OnGet();
 
         var page = new OpenSpotsModel(marketplace);
         var result = page.OnGet() as JsonResult;
         var response = result!.Value as OpenSpotsFeedResponse;
 
-        Assert.AreEqual("Far St", homePage.OpenSpots[0].Address);
+        Assert.AreEqual("Far St", parkingPage.OpenSpots[0].Address);
         Assert.AreEqual("Near St", response!.Spots[0].Address);
     }
 }

@@ -1,0 +1,48 @@
+@page
+@model RateModel
+@{
+    ViewData["Title"] = "Rate a spot";
+}
+
+@section Hero {
+    <section class="page-banner" aria-labelledby="page-heading">
+        <div class="container py-4 py-md-5">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-lg-6">
+                    <p class="eyebrow mb-2">Rate</p>
+                    <h1 id="page-heading" class="display-6 fw-bold">How was your parking spot?</h1>
+                    <p class="lead text-secondary mb-0">Your rating helps other fans pick a great spot and helps hosts earn more.</p>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <img class="page-banner-image" src="~/Images/rate-fans.jpg" width="960" height="720" loading="lazy" alt="A crowd of fans watching a Reds game at Great American Ball Park" />
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="form-panel p-4 p-md-5 mb-4" aria-labelledby="rate-heading">
+    <h2 id="rate-heading" class="h3 section-heading">Rate a spot after your game</h2>
+    <p class="text-secondary">Use your reservation confirmation after the game to leave one rating from 1 to 5 stars.</p>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <form method="post" class="row g-3 align-items-end">
+        <div class="col-12 col-md-6">
+            <label asp-for="Rating.ReservationId" class="form-label">Reservation confirmation</label>
+            @* Start blank instead of showing an all-zero ID or 0 stars; a failed post shows what was entered. *@
+            <input asp-for="Rating.ReservationId" value="@(Model.Rating.ReservationId == Guid.Empty ? "" : Model.Rating.ReservationId.ToString())" class="form-control" placeholder="Confirmation ID" autocomplete="off" />
+            <span asp-validation-for="Rating.ReservationId" class="text-danger"></span>
+        </div>
+        <div class="col-6 col-md-3">
+            <label asp-for="Rating.Stars" class="form-label">Stars (1–5)</label>
+            <input asp-for="Rating.Stars" value="@(Model.Rating.Stars == 0 ? "" : Model.Rating.Stars.ToString())" class="form-control" min="1" max="5" />
+            <span asp-validation-for="Rating.Stars" class="text-danger"></span>
+        </div>
+        <div class="col-6 col-md-3">
+            <button class="btn btn-accent w-100" type="submit">Submit rating</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

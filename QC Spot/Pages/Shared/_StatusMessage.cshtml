@@ -1,0 +1,5 @@
+@* One place for one-time success messages (TempData), so every page shows them the same way. *@
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success status-message" role="status">@success</div>
+}

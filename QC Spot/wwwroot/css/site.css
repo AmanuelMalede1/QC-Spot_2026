@@ -1,5 +1,28 @@
+/* QC Spot theme. Every text/background pair below was checked for WCAG 2.1 AA contrast
+   (see specs/007-multi-page-site/research.md, R6). */
+:root {
+  --qc-navy: #0f2a52;        /* header, footer: white text 14.25:1 */
+  --qc-blue: #173b72;        /* hero overlay: white text 11.02:1 */
+  --qc-teal: #1a6670;        /* accent buttons: white text 6.61:1 */
+  --qc-gold: #f2c14e;        /* accent on navy: 8.49:1 */
+  --qc-page: #f7f8fb;
+  --qc-text: #172033;        /* body text on page: 15.32:1 */
+  --qc-muted: #5a6472;       /* secondary text on page: 5.65:1 (Bootstrap's #6c757d was 4.42:1) */
+  --qc-link: #0b5cad;        /* links on page: 6.28:1 (old #0077cc was 4.38:1) */
+  --qc-nav-muted: #c8d3e6;   /* inactive nav links on navy: 9.45:1 */
+  --qc-mint: #eaf3f1;
+  --bs-secondary-color: var(--qc-muted);
+  --bs-link-color: var(--qc-link);
+  --bs-link-color-rgb: 11, 92, 173;
+  --bs-link-hover-color: var(--qc-navy);
+  --bs-body-color: var(--qc-text);
+  --bs-body-bg: var(--qc-page);
+}
+
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,24 +31,141 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+body {
+  color: var(--qc-text);
+  background: var(--qc-page);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+main:focus {
+  outline: none;
+}
+
+a {
+  color: var(--qc-link);
+}
+
+.text-secondary {
+  color: var(--qc-muted) !important;
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus, .form-select:focus {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
-html {
+.btn-primary {
+  --bs-btn-bg: var(--qc-link);
+  --bs-btn-border-color: var(--qc-link);
+  --bs-btn-hover-bg: var(--qc-navy);
+  --bs-btn-hover-border-color: var(--qc-navy);
+  --bs-btn-active-bg: var(--qc-navy);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--qc-link);
+  --bs-btn-border-color: var(--qc-link);
+  --bs-btn-hover-bg: var(--qc-link);
+  --bs-btn-hover-border-color: var(--qc-link);
+}
+
+.btn-accent {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--qc-teal);
+  --bs-btn-border-color: var(--qc-teal);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--qc-navy);
+  --bs-btn-hover-border-color: var(--qc-navy);
+}
+
+/* Skip link: hidden until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 1050;
+  padding: .5rem 1rem;
+  color: var(--qc-navy);
+  background: var(--qc-gold);
+  border-radius: .25rem;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Header. These live here rather than in _Layout.cshtml.css: CSS isolation stamps a bare b-xxxxxxxxxx
+   attribute on every layout element, which fails the W3C validator and XHTML (XML) parsing. */
+.site-nav {
+  background: var(--qc-navy);
+}
+
+.site-nav .navbar-brand {
+  white-space: normal;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.brand-logo {
+  border-radius: .5rem;
+  background: #ffffff;
+}
+
+.site-nav .nav-link {
+  color: var(--qc-nav-muted);
+  font-weight: 500;
+}
+
+.site-nav .nav-link:hover,
+.site-nav .nav-link:focus {
+  color: #ffffff;
+}
+
+.site-nav .nav-link.active {
+  color: #ffffff;
+  box-shadow: inset 0 -3px 0 var(--qc-gold);
+}
+
+/* Home hero: photo with a navy overlay so white text stays above 4.5:1 anywhere on the image. */
+.hero {
   position: relative;
-  min-height: 100%;
+  color: #ffffff;
+  background: var(--qc-blue);
+  overflow: hidden;
 }
 
-body {
-  margin-bottom: 60px;
-  color: #172033;
-  background: #f7f8fb;
+.hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
 }
 
-.hero-panel {
-  color: white;
-  background: linear-gradient(135deg, #173b72, #217a83);
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(15, 42, 82, .92) 0%, rgba(23, 59, 114, .82) 55%, rgba(23, 59, 114, .55) 100%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  padding-top: 5rem;
+  padding-bottom: 5rem;
+  max-width: 44rem;
+}
+
+.hero .lead {
+  color: #ffffff;
 }
 
 .eyebrow {
@@ -33,10 +173,144 @@ body {
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
+  /* Teal on light backgrounds (6.6:1 on white); gold is only used on the navy hero (8.49:1). */
+  color: var(--qc-teal);
+}
+
+.hero .eyebrow {
+  color: var(--qc-gold);
+}
+
+/* Inner-page banner: heading and intro beside a photo. */
+.page-banner {
+  background: #ffffff;
+  border-bottom: 1px solid #e3e7ee;
+}
+
+.page-banner-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 1rem;
+  box-shadow: 0 .75rem 2rem rgba(15, 42, 82, .15);
+}
+
+.section-heading {
+  border-left: 4px solid var(--qc-gold);
+  padding-left: .75rem;
+}
+
+/* Find parking filter bar: team pills, sort, and spot count in one row. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1rem;
+  padding: .75rem 1rem;
+  background: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 .25rem 1rem rgba(15, 42, 82, .08);
+}
+
+.team-pills {
+  display: flex;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-pill {
+  display: inline-block;
+  padding: .375rem .9rem;
+  /* 3.72:1 on white, above the 3:1 WCAG minimum for control boundaries. */
+  border: 1px solid #7b8597;
+  border-radius: 999px;
+  color: var(--qc-text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.team-pill:hover,
+.team-pill:focus {
+  border-color: var(--qc-navy);
+  color: var(--qc-navy);
+}
+
+/* Selected pill: white on navy (14.25:1). */
+.team-pill.active {
+  background: var(--qc-navy);
+  border-color: var(--qc-navy);
+  color: #ffffff;
+}
+
+.sort-form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-left: auto;
+}
+
+.sort-label {
+  color: var(--qc-muted);
+  font-size: .875rem;
+}
+
+.sort-form .form-select {
+  width: auto;
+}
+
+/* site.js submits the sort on change, so the Apply button is only needed without JavaScript. */
+.js .sort-apply {
+  display: none;
+}
+
+.spot-count {
+  color: var(--qc-muted);
+  font-size: .875rem;
+  white-space: nowrap;
+}
+
+/* Phones: the pills scroll sideways in one row instead of wrapping onto two lines. */
+@media (max-width: 767.98px) {
+  .team-pills {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .team-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .team-pill {
+    padding: .3rem .7rem;
+    font-size: .875rem;
+  }
+
+  .sort-form {
+    margin-left: 0;
+  }
 }
 
 .listing-panel {
-  background: #eaf3f1;
+  background: var(--qc-mint);
+}
+
+.listing-image {
+  width: 100%;
+  height: 100%;
+  min-height: 14rem;
+  object-fit: cover;
+  border-radius: 1rem;
+}
+
+.form-panel {
+  background: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 .25rem 1rem rgba(15, 42, 82, .08);
 }
 
 .price {
@@ -46,11 +320,46 @@ body {
 
 .card {
   border: 0;
+  border-radius: 1rem;
+}
+
+.game-card {
+  border-top: 4px solid var(--qc-teal);
+}
+
+.status-message {
+  border-radius: .75rem;
+}
+
+/* Footer */
+.site-footer {
+  color: var(--qc-nav-muted);
+  background: var(--qc-navy);
+}
+
+.site-footer a {
+  color: #ffffff;
+}
+
+.site-footer a:hover,
+.site-footer a:focus {
+  color: var(--qc-gold);
+}
+
+.footer-brand,
+.footer-heading {
+  color: #ffffff;
+  font-weight: 700;
 }
 
 @media (max-width: 575.98px) {
-  .hero-panel h1 {
+  .hero h1 {
     font-size: 2rem;
+  }
+
+  .hero-content {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
   }
 }
 

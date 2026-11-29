@@ -1,0 +1,185 @@
+@page
+@model ParkingModel
+@using QC_Spot.Models
+@using QC_Spot.Services
+@{
+    ViewData["Title"] = "Find parking";
+}
+
+@section Hero {
+    <section class="page-banner" aria-labelledby="page-heading">
+        <div class="container py-4 py-md-5">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-lg-6">
+                    <p class="eyebrow mb-2">Find parking</p>
+                    <h1 id="page-heading" class="display-6 fw-bold">Open driveway and yard spots</h1>
+                    <p class="lead text-secondary mb-0">Compare price, distance, weather, and ratings, then reserve a spot before you leave home. Neighborhood insights below help you choose the area.</p>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <img class="page-banner-image" src="~/Images/parking-ballpark.jpg" width="960" height="720" loading="lazy" alt="Looking across the field at Great American Ball Park toward downtown Cincinnati" />
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.ConfirmationId is Guid confirmationId)
+{
+    @* The links carry the ID so the fan never has to copy it by hand. *@
+    <div class="alert alert-info" role="status">
+        <p class="mb-1">Save your reservation confirmation ID: <code>@confirmationId</code></p>
+        <p class="mb-0">Plans changed? <a asp-page="/Cancel" asp-route-id="@confirmationId">Cancel this reservation</a>. After the game, <a asp-page="/Rate" asp-route-id="@confirmationId">rate your spot</a>.</p>
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<section class="mb-5" aria-labelledby="spots-heading">
+    <h2 id="spots-heading" class="h3 section-heading mb-3">Available parking</h2>
+    <div class="filter-bar mb-3" role="search" aria-label="Filter and sort parking">
+        @* Team pills are plain links that keep the current sort, so they work without JavaScript and can be bookmarked. *@
+        <ul class="team-pills" aria-label="Filter by team">
+            <li><a class="team-pill@(Model.SelectedTeam is null ? " active" : "")" asp-page="/Parking" asp-route-sort="@Model.Sort" aria-current="@(Model.SelectedTeam is null ? "true" : null)">All teams</a></li>
+            @foreach (var option in Model.TeamOptions)
+            {
+                var isSelected = string.Equals(option.Value, Model.TeamQuery, StringComparison.Ordinal);
+                <li><a class="team-pill@(isSelected ? " active" : "")" asp-page="/Parking" asp-route-team="@option.Value" asp-route-sort="@Model.Sort" aria-current="@(isSelected ? "true" : null)">@option.Text</a></li>
+            }
+        </ul>
+        @* The sort keeps the selected team. site.js submits on change; the Apply button is the no-JavaScript fallback. *@
+        <form method="get" class="sort-form">
+            <input type="hidden" name="team" value="@Model.TeamQuery" />
+            <label for="sort" class="sort-label">Sort</label>
+            <select asp-for="Sort" id="sort" name="sort" class="form-select form-select-sm" data-autosubmit="true">
+                <option value="@ParkingModel.ClosestSort">Closest first</option>
+                <option value="@ParkingModel.PriceLowToHighSort">Price low to high</option>
+                <option value="@ParkingModel.PriceHighToLowSort">Price high to low</option>
+            </select>
+            <button class="btn btn-outline-primary btn-sm sort-apply" type="submit">Apply</button>
+        </form>
+        <p class="spot-count mb-0" role="status">@Model.SpotCountText</p>
+    </div>
+    @if (Model.OpenSpots.Count == 0)
+    {
+        <div class="alert alert-info" role="status">@Model.EmptySpotsMessage</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var spot in Model.OpenSpots)
+            {
+                <div class="col-12 col-lg-6">
+                    <article class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <h3 class="h5 mb-1">@spot.Address</h3>
+                                    <p class="text-secondary mb-2">@spot.Game.DisplayTeam vs. @spot.Game.Opponent · @ScheduleTime.FormatEasternDate(spot.Game.Start)</p>
+                                </div>
+                                <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
+                            </div>
+                            <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles from @spot.DistanceFrom · @spot.AvailableSpaces available</p>
+                            <p class="small mb-1 weather">
+                                <span class="visually-hidden">Game-time weather:</span>
+                                @foreach (var line in WeatherDisplay.Lines(spot.Weather))
+                                {
+                                    <span class="d-block">@line</span>
+                                }
+                            </p>
+                            <p class="small mb-3">
+                                <span>@(spot.AverageRating is double average ? $"Rating: {average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
+                            </p>
+                            @* Every card has its own reserve form, so each field's id carries the spot id; otherwise the ids repeat
+                               (invalid HTML) and every hidden label points at the first card's input. Only the card that was
+                               submitted gets back its entered values and its field errors; the other cards stay empty. *@
+                            @{
+                                var wasSubmitted = spot.Id == Model.FailedListingId;
+                                var nameError = Model.FieldError(spot.Id, "FanName");
+                                var emailError = Model.FieldError(spot.Id, "Email");
+                                var plateError = Model.FieldError(spot.Id, "LicensePlate");
+                            }
+                            <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
+                                <input type="hidden" asp-for="Reservation.ListingId" id="Reservation_ListingId_@spot.Id" value="@spot.Id" />
+                                <input type="hidden" name="sort" value="@Model.Sort" />
+                                <input type="hidden" name="team" value="@Model.TeamQuery" />
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-4">
+                                        <label class="visually-hidden" for="Reservation_FanName_@spot.Id">Your name</label>
+                                        <input class="form-control@(nameError is null ? "" : " is-invalid")" asp-for="Reservation.FanName" id="Reservation_FanName_@spot.Id" value="@(wasSubmitted ? Model.Reservation.FanName : "")" placeholder="Your name" autocomplete="name" aria-describedby="Reservation_FanName_error_@spot.Id" />
+                                        <span id="Reservation_FanName_error_@spot.Id" class="small text-danger @(nameError is null ? "field-validation-valid" : "field-validation-error")" data-valmsg-for="Reservation.FanName" data-valmsg-replace="true">@nameError</span>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="visually-hidden" for="Reservation_Email_@spot.Id">Email</label>
+                                        <input class="form-control@(emailError is null ? "" : " is-invalid")" asp-for="Reservation.Email" id="Reservation_Email_@spot.Id" value="@(wasSubmitted ? Model.Reservation.Email : "")" placeholder="Email" type="email" autocomplete="email" aria-describedby="Reservation_Email_error_@spot.Id" />
+                                        <span id="Reservation_Email_error_@spot.Id" class="small text-danger @(emailError is null ? "field-validation-valid" : "field-validation-error")" data-valmsg-for="Reservation.Email" data-valmsg-replace="true">@emailError</span>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="visually-hidden" for="Reservation_LicensePlate_@spot.Id">License plate</label>
+                                        <input class="form-control@(plateError is null ? "" : " is-invalid")" asp-for="Reservation.LicensePlate" id="Reservation_LicensePlate_@spot.Id" value="@(wasSubmitted ? Model.Reservation.LicensePlate : "")" placeholder="License plate" aria-describedby="Reservation_LicensePlate_error_@spot.Id" />
+                                        <span id="Reservation_LicensePlate_error_@spot.Id" class="small text-danger @(plateError is null ? "field-validation-valid" : "field-validation-error")" data-valmsg-for="Reservation.LicensePlate" data-valmsg-replace="true">@plateError</span>
+                                    </div>
+                                </div>
+                                <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
+                                <button class="btn btn-primary" type="submit">Reserve one spot</button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section class="mb-4" aria-labelledby="neighborhood-insights-heading">
+    @* The JSON feed is for developers, so it is linked from the footer ("For developers"), not here. *@
+    <div class="mb-3">
+        <h2 id="neighborhood-insights-heading" class="h3 section-heading mb-1">Neighborhood insights</h2>
+        <p class="text-secondary mb-0">Metro Biz Advisor safety and growth signals.</p>
+    </div>
+    @if (!Model.NeighborhoodInsights.HasSnapshot)
+    {
+        <div class="alert alert-info" role="status">Neighborhood insights are unavailable right now.</div>
+    }
+    else if (Model.NeighborhoodInsights.Items.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No neighborhood insights are available yet.</div>
+    }
+    else
+    {
+        @if (Model.NeighborhoodInsights.IsStale)
+        {
+            <div class="alert alert-warning" role="status">Last updated @Model.NeighborhoodInsightsUpdatedAtEastern</div>
+        }
+        <div class="table-responsive form-panel p-2">
+            <table class="table table-striped align-middle mb-0">
+                <caption class="visually-hidden">Neighborhood safety, growth, and overall scores from Metro Biz Advisor</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Neighborhood</th>
+                        <th scope="col">Business type</th>
+                        <th scope="col">Safety</th>
+                        <th scope="col">Growth</th>
+                        <th scope="col">Overall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var insight in Model.NeighborhoodInsights.Items)
+                    {
+                        <tr>
+                            <th scope="row">@insight.Neighborhood</th>
+                            <td>@insight.BusinessType</td>
+                            <td>@insight.SafetyScore.ToString("0.0")</td>
+                            <td>@insight.GrowthScore.ToString("0.0")</td>
+                            <td>@insight.OverallScore.ToString("0.0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-secondary mt-2 mb-0">Source: Metro Biz Advisor · Data as of @Model.NeighborhoodInsightsUpdatedAtEastern</p>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
