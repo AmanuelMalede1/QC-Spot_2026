@@ -166,9 +166,32 @@ public sealed class SitePagesTests
             {
                 StringAssert.EndsWith(tag.Value, "/>", $"{name}: void elements must be closed: {tag.Value}");
             }
+            // Only the five XML entities parse in XHTML; others such as &copy; must be numeric (&#169;).
+            Assert.AreEqual(0, Regex.Matches(text, "&(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z]+;").Count, $"{name} uses a named entity XML does not define.");
             // Element names are lowercase (the DOCTYPE declaration is the only exception).
             Assert.AreEqual(0, Regex.Matches(text, "</?[A-Z][A-Za-z]*[\\s>/]").Count, $"{name} has an uppercase tag.");
         }
+    }
+
+    [TestMethod]
+    public void LayoutDeclaresXhtmlNamespaceAndAvoidsCssIsolationAttributes()
+    {
+        var layout = ReadPage("Shared/_Layout.cshtml");
+
+        StringAssert.Contains(layout, "<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"en\" xml:lang=\"en\">");
+        // CSS isolation adds a bare b-xxxxxxxxxx attribute to every element, which the W3C validator rejects
+        // and which is not well-formed XML, so the project keeps all styles in wwwroot/css/site.css.
+        Assert.AreEqual(0, Directory.GetFiles(Path.Combine(Root, "Pages"), "*.cshtml.css", SearchOption.AllDirectories).Length);
+        Assert.IsFalse(layout.Contains("QC_Spot.styles.css", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void TimeElementsUseAMachineReadableValueTheValidatorAccepts()
+    {
+        var game = new QC_Spot.Models.HomeGame { Start = new DateTimeOffset(2026, 11, 29, 18, 0, 0, TimeSpan.Zero) };
+
+        Assert.AreEqual("2026-11-29T18:00:00Z", QC_Spot.Services.ScheduleTime.MachineReadableStart(game));
+        StringAssert.Contains(ReadPage("Index.cshtml"), "datetime=\"@ScheduleTime.MachineReadableStart(game)\"");
     }
 
     private static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));

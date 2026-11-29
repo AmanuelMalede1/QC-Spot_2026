@@ -100,9 +100,21 @@ a {
   top: 1rem;
 }
 
-/* Header */
+/* Header. These live here rather than in _Layout.cshtml.css: CSS isolation stamps a bare b-xxxxxxxxxx
+   attribute on every layout element, which fails the W3C validator and XHTML (XML) parsing. */
 .site-nav {
   background: var(--qc-navy);
+}
+
+.site-nav .navbar-brand {
+  white-space: normal;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.brand-logo {
+  border-radius: .5rem;
+  background: #ffffff;
 }
 
 .site-nav .nav-link {

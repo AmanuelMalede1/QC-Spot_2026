@@ -34,7 +34,7 @@
                 <article class="card game-card h-100 shadow-sm">
                     <div class="card-body">
                         <h3 class="h5">@game.DisplayTeam vs. @game.Opponent</h3>
-                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@(game.IsTimeTbd ? ScheduleTime.ToEastern(game.Start).ToString("yyyy-MM-dd") : game.Start.ToString("o"))">@ScheduleTime.FormatGameStart(game)</time></p>
+                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@ScheduleTime.MachineReadableStart(game)">@ScheduleTime.FormatGameStart(game)</time></p>
                         <p class="text-secondary mb-1">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
                         <p class="small mb-2 weather">
                             <span class="visually-hidden">Game-time weather:</span>
@@ -66,7 +66,7 @@
             <form method="post" asp-page-handler="List">
                 <div class="row g-3">
                     <div class="col-12 col-md-6"><label asp-for="Listing.HomeownerName" class="form-label"></label><input asp-for="Listing.HomeownerName" class="form-control" autocomplete="name" /><span asp-validation-for="Listing.HomeownerName" class="text-danger"></span></div>
-                    <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" autocomplete="street-address" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
+                    <div class="col-12 col-md-6"><label asp-for="Listing.Address" class="form-label"></label><input asp-for="Listing.Address" class="form-control" autocomplete="address-line1" /><span asp-validation-for="Listing.Address" class="text-danger"></span></div>
                     <div class="col-6 col-md-4"><label asp-for="Listing.TotalSpaces" class="form-label"></label><input asp-for="Listing.TotalSpaces" class="form-control" /><span asp-validation-for="Listing.TotalSpaces" class="text-danger"></span></div>
                     <div class="col-6 col-md-4"><label asp-for="Listing.PricePerSpot" class="form-label"></label><input asp-for="Listing.PricePerSpot" class="form-control" /><span asp-validation-for="Listing.PricePerSpot" class="text-danger"></span></div>
                     <div class="col-12 col-md-4"><label asp-for="Listing.GameId" class="form-label">Game day</label><select asp-for="Listing.GameId" class="form-select"><option value="">Choose a game</option>@foreach (var game in Model.UpcomingGames) { <option value="@game.Id">@game.DisplayTeam — @ScheduleTime.FormatEasternDate(game.Start)</option> }</select><span asp-validation-for="Listing.GameId" class="text-danger"></span></div>

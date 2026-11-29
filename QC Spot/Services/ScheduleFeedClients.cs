@@ -189,4 +189,10 @@ public static class ScheduleTime
 
     public static string FormatEasternDate(DateTimeOffset value) =>
         ToEastern(value).ToString("MMM d", CultureInfo.InvariantCulture) + " ET";
+
+    // The <time datetime> value: the Eastern date when kickoff is TBD, otherwise UTC to the second.
+    // HTML allows at most three fraction digits, so the round-trip "o" format (seven) fails the W3C validator.
+    public static string MachineReadableStart(HomeGame game) => game.IsTimeTbd
+        ? ToEastern(game.Start).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+        : game.Start.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 }
