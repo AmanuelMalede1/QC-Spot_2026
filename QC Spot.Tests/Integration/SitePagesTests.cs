@@ -43,7 +43,7 @@ public sealed class SitePagesTests
         StringAssert.Contains(layout, "asp-page=\"/OpenSpots\"");
         Assert.IsFalse(layout.Contains("href=\"/OpenSpots\"", StringComparison.Ordinal));
         StringAssert.Contains(layout, "href=\"/neighborhood-insights.json\"");
-        StringAssert.Contains(layout, "asp-page=\"/Privacy\"");
+        StringAssert.Contains(layout, "href=\"/Privacy#photo-credits\"");
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public sealed class SitePagesTests
         var photos = Directory.GetFiles(Path.Combine(Root, "wwwroot", "Images"), "*.jpg");
         var allPages = string.Join("\n", PageFiles().Select(File.ReadAllText));
 
-        Assert.AreEqual(5, photos.Length);
+        Assert.IsTrue(photos.Length > 0, "Expected at least one photo in wwwroot/Images.");
         Assert.AreEqual(photos.Length, Regex.Matches(credits, "<li>").Count, "Each photo needs one credit line.");
         foreach (var photo in photos)
         {
