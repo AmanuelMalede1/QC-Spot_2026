@@ -62,7 +62,7 @@
               "isAvailable": { "description": "True when there is forecast content to show.", "type": "boolean" }
             }
           },
-          "averageRating": { "description": "Average fan rating from 1 to 5, or null when the spot has no ratings.", "type": ["number", "null"], "minimum": 1 },
+          "averageRating": { "description": "Average fan rating from 1 to 5, or null when the spot has no ratings.", "type": ["number", "null"], "minimum": 1, "maximum": 5 },
           "ratingCount": { "description": "Number of ratings.", "type": "integer", "minimum": 0 }
         }
       }

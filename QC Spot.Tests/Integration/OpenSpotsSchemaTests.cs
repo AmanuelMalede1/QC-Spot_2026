@@ -1,4 +1,4 @@
-using System.Globalization;
+using Json.Schema;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
@@ -99,6 +99,26 @@ public sealed class OpenSpotsSchemaTests
     }
 
     [TestMethod]
+    public void SchemaRejectsARatingAboveFive()
+    {
+        // Review (Bradley): the description promises 1 to 5, so the schema must enforce the top end too.
+        var json = ValidSample();
+        json["spots"]![0]!["averageRating"] = 12;
+
+        AssertInvalid(json, "averageRating");
+    }
+
+    [TestMethod]
+    public void SchemaRejectsAMalformedDateTime()
+    {
+        // Proves the validator asserts "format" instead of only annotating it.
+        var json = ValidSample();
+        json["spots"]![0]!["game"]!["start"] = "next Sunday";
+
+        AssertInvalid(json, "start");
+    }
+
+    [TestMethod]
     public void SchemaIsDraft202012AndExplainsTheTeamNumbers()
     {
         using var schema = JsonDocument.Parse(ReadSchema());
@@ -118,7 +138,7 @@ public sealed class OpenSpotsSchemaTests
     [TestMethod]
     public void FooterLinksBothFeedsAndBothSchemasForDevelopers()
     {
-        var layout = File.ReadAllText(Path.Combine(Root, "Pages", "Shared", "_Layout.cshtml"));
+        var layout = File.ReadAllText(TestAsset("_Layout.cshtml"));
 
         StringAssert.Contains(layout, "asp-page=\"/OpenSpots\"");
         StringAssert.Contains(layout, "href=\"/schemas/open-spots.json\"");
@@ -141,108 +161,37 @@ public sealed class OpenSpotsSchemaTests
 
     private static void AssertValid(JsonNode json)
     {
-        var errors = SchemaChecker.Validate(ReadSchema(), json);
+        var errors = Validate(json);
         Assert.AreEqual(0, errors.Count, string.Join(Environment.NewLine, errors));
     }
 
     private static void AssertInvalid(JsonNode json, string expectedInError)
     {
-        var errors = SchemaChecker.Validate(ReadSchema(), json);
+        var errors = Validate(json);
         Assert.IsTrue(errors.Any(error => error.Contains(expectedInError, StringComparison.Ordinal)), $"Expected an error mentioning {expectedInError}; got: {string.Join(" | ", errors)}");
     }
 
-    private static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
+    // Validated with JsonSchema.Net (test project only), which implements all of draft 2020-12, so a keyword added
+    // to the schema later is enforced instead of silently skipped (review feedback). Formats such as date-time and
+    // uuid are asserted, not just annotated.
+    // Parsed once: JsonSchema.Net registers a schema globally by its $id and refuses to register it twice.
+    private static readonly Lazy<JsonSchema> Schema = new(() => JsonSchema.FromText(ReadSchema()));
 
-    private static string ReadSchema() => File.ReadAllText(Path.Combine(Root, "wwwroot", "schemas", "open-spots.json"));
-
-    // A minimal JSON Schema (draft 2020-12) checker for exactly the keywords the QC Spot schemas use, so the tests
-    // need no new package (research R2): type, required, properties, additionalProperties: false, items, enum,
-    // minimum, and format date-time/uuid.
-    private static class SchemaChecker
+    private static List<string> Validate(JsonNode json)
     {
-        public static List<string> Validate(string schemaText, JsonNode instance)
-        {
-            using var schema = JsonDocument.Parse(schemaText);
-            using var value = JsonDocument.Parse(instance.ToJsonString());
-            var errors = new List<string>();
-            Check(schema.RootElement, value.RootElement, "$", errors);
-            return errors;
-        }
-
-        private static void Check(JsonElement schema, JsonElement value, string path, List<string> errors)
-        {
-            if (schema.TryGetProperty("type", out var type) && !MatchesType(type, value))
-            {
-                errors.Add($"{path}: expected type {type.GetRawText()} but got {value.ValueKind}");
-                return;
-            }
-
-            if (schema.TryGetProperty("enum", out var allowed) && !allowed.EnumerateArray().Any(option => option.GetRawText() == value.GetRawText()))
-            {
-                errors.Add($"{path}: {value.GetRawText()} is not one of {allowed.GetRawText()}");
-            }
-
-            if (value.ValueKind == JsonValueKind.Number && schema.TryGetProperty("minimum", out var minimum) && value.GetDecimal() < minimum.GetDecimal())
-            {
-                errors.Add($"{path}: {value.GetRawText()} is below the minimum {minimum.GetRawText()}");
-            }
-
-            if (value.ValueKind == JsonValueKind.String && schema.TryGetProperty("format", out var format))
-            {
-                var text = value.GetString()!;
-                var ok = format.GetString() switch
-                {
-                    "date-time" => text.Contains('T') && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
-                    "uuid" => Guid.TryParseExact(text, "D", out _),
-                    _ => true
-                };
-                if (!ok) errors.Add($"{path}: \"{text}\" is not a valid {format.GetString()}");
-            }
-
-            if (value.ValueKind == JsonValueKind.Object)
-            {
-                var properties = schema.TryGetProperty("properties", out var declared) ? declared : default;
-                if (schema.TryGetProperty("required", out var required))
-                {
-                    foreach (var name in required.EnumerateArray().Select(item => item.GetString()!))
-                    {
-                        if (!value.TryGetProperty(name, out _)) errors.Add($"{path}: missing required property {name}");
-                    }
-                }
-                foreach (var property in value.EnumerateObject())
-                {
-                    if (properties.ValueKind == JsonValueKind.Object && properties.TryGetProperty(property.Name, out var propertySchema))
-                    {
-                        Check(propertySchema, property.Value, $"{path}.{property.Name}", errors);
-                    }
-                    else if (schema.TryGetProperty("additionalProperties", out var additional) && additional.ValueKind == JsonValueKind.False)
-                    {
-                        errors.Add($"{path}: property {property.Name} is not allowed");
-                    }
-                }
-            }
-
-            if (value.ValueKind == JsonValueKind.Array && schema.TryGetProperty("items", out var items))
-            {
-                var index = 0;
-                foreach (var item in value.EnumerateArray()) Check(items, item, $"{path}[{index++}]", errors);
-            }
-        }
-
-        private static bool MatchesType(JsonElement type, JsonElement value)
-        {
-            var names = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(name => name.GetString()!) : [type.GetString()!];
-            return names.Any(name => name switch
-            {
-                "object" => value.ValueKind == JsonValueKind.Object,
-                "array" => value.ValueKind == JsonValueKind.Array,
-                "string" => value.ValueKind == JsonValueKind.String,
-                "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
-                "null" => value.ValueKind == JsonValueKind.Null,
-                "number" => value.ValueKind == JsonValueKind.Number,
-                "integer" => value.ValueKind == JsonValueKind.Number && value.GetDecimal() % 1 == 0,
-                _ => false
-            });
-        }
+        using var instance = JsonDocument.Parse(json.ToJsonString());
+        var result = Schema.Value.Evaluate(instance.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List, RequireFormatValidation = true });
+        if (result.IsValid) return [];
+        return (result.Details ?? [])
+            .Where(detail => detail.Errors is { Count: > 0 })
+            .SelectMany(detail => detail.Errors!.Select(error => $"{detail.InstanceLocation} [{error.Key}]: {error.Value}"))
+            .DefaultIfEmpty("invalid (no details)")
+            .ToList();
     }
+
+    // The schema and layout are copied into the test output (see QC Spot.Tests.csproj), so nothing depends on how
+    // deep the build output folder is.
+    private static string TestAsset(string name) => Path.Combine(AppContext.BaseDirectory, "TestAssets", name);
+
+    private static string ReadSchema() => File.ReadAllText(TestAsset("open-spots.json"));
 }

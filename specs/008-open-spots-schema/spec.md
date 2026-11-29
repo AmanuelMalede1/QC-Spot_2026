@@ -15,7 +15,8 @@
 - Q: Should the feed change to make the schema nicer (for example, send `team` as a name instead of a number)? → A: No. The schema documents the feed exactly as it is served today. Other groups may already consume it, and feature 007 FR-015 says the feed must not change.
 - Q: How strict should the schema be about unknown fields? → A: Strict (`additionalProperties: false` at every level), like the neighborhood insights schema, so any field added to or removed from the feed is caught by a test instead of silently drifting.
 - Q: Where should developers find the schema? → A: Served next to the existing schema at `/schemas/open-spots.json`, linked under "For developers" in the site footer, and listed in the README.
-- Q: Should a schema-validation package be added? → A: No new runtime or test dependency. The tests check the real serialized feed against the schema with a small checker in the test project that supports exactly the schema keywords used (constitution: dependencies must be justified and minimized).
+- Q: Should a schema-validation package be added? → A: Initially no; the first version used a small in-test checker. **Revised after code review (2026-11-29):** use JsonSchema.Net in the test project only, because a partial checker silently skips keywords it doesn't know (see research R2). No new runtime dependency.
+- Q: What is the valid range for `averageRating`? → A: 1 to 5. The schema enforces both `minimum: 1` and `maximum: 5` (from code review; the first version enforced only the minimum).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -82,7 +83,7 @@ As a grader or developer browsing the site, I want the schema linked next to the
 - **FR-005**: Automated tests MUST check real serialized feed responses (empty, with weather, without weather, rated, unrated, TBD kickoff) against the schema file, and MUST prove the check rejects an extra property, a missing required property, and a wrong type.
 - **FR-006**: The footer's "For developers" column MUST link both feeds and both schemas, and the README MUST list them.
 - **FR-007**: All pages MUST still pass the W3C checker with no errors, and all existing tests MUST still pass.
-- **FR-008**: No new NuGet packages.
+- **FR-008**: No new runtime NuGet packages. A test-only schema validator is allowed (revised after code review; see research R2).
 
 ### Key Entities
 

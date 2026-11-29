@@ -20,19 +20,23 @@
   - The computed properties `game.isCompleted`, `game.displayTeam` and `weather.isAvailable` are serialized and are part of the contract.
   - `pricePerSpot` and `walkingDistance` are JSON numbers (C# `decimal`).
 
-## R2. How to validate the schema in tests without new dependencies
+## R2. How to validate the schema in tests
 
-- **Decision**: Write a small validator in the test project that supports only the keywords the schema uses:
-  - `type`, including type arrays such as `["number","null"]`;
-  - `required`, `properties`, `additionalProperties: false`, `items`;
-  - `enum`, `minimum`;
-  - `format` for `date-time` and `uuid`.
-
-  Negative tests prove it rejects drift.
-- **Rationale**: Constitution "Additional Constraints" requires dependencies to be justified and minimized. The schema deliberately uses only simple keywords, and the validator is about 60 lines.
+- **Decision (revised after code review, 2026-11-29)**: Use **JsonSchema.Net 9.7.0 in the test project only**, with format validation turned on (`RequireFormatValidation = true`).
+- **Rationale**:
+  - The first version used a small hand-written checker that understood only the keywords the schema used then. Bradley's review pointed out that it **silently skipped any other keyword**. Adding `maximum`, `pattern`, or `oneOf` later would leave the tests passing while checking nothing, and a test that passes while checking nothing is worse than no test.
+  - A full draft 2020-12 implementation closes that gap. The review also showed it was needed: the schema documented ratings as 1 to 5 but enforced only the minimum.
+  - This dependency is justified (constitution "Additional Constraints") because it removes a correctness risk. It is test-only and never ships with the app.
 - **Alternatives considered**:
-  - JsonSchema.Net or NJsonSchema. Rejected because they add a new package for one test file.
+  - Keep the hand-written checker and make it throw on unknown keywords. Rejected: it would still re-implement a spec that a maintained library already covers.
+  - NJsonSchema. Rejected: it's heavier and centered on code generation.
   - Snapshot comparison of the JSON text. Rejected because it's brittle (values change) and doesn't check types.
+
+## R5. Code review follow-ups (not in this feature)
+
+- **Feed DTO**: serializing `HomeGame` directly exposes internal sync fields (`source`, `sourceGameId`, `isStale`, `isActive`, `lastUpdated`), and any new model field changes the public contract. A feed-specific DTO separates the contract from the model. Tracked as a follow-up issue so this feature keeps its "feed unchanged" requirement.
+- **`Link: </schemas/open-spots.json>; rel="describedby"` response header**: makes the feed self-describing (Richardson Maturity Model level 3). Tracked in the same issue.
+- **`team` as a string (`"Reds"`)**: clearer, but a breaking change for existing clients. Deferred to a future versioned feed.
 
 ## R3. Serialization settings used in tests
 

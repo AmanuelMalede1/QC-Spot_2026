@@ -16,10 +16,10 @@
 | FR-005 real responses validated; drift rejected | T003, T004, T005 |
 | FR-006 footer links and README | T010, T011, T012 |
 | FR-007 W3C clean and existing tests pass | T013, T014 |
-| FR-008 no new packages | T002 (in-test checker) |
+| FR-008 no new runtime packages | T002, T016 (test-only validator) |
 | SC-001 to SC-004 | T015, T003–T005, T013, T014 |
 
-Analysis result: no gaps, conflicts, or ambiguous requirements. Constitution check: PASS (test-first ordering in Phase 2; no new dependencies).
+Analysis result: no gaps, conflicts, or ambiguous requirements. Constitution check: PASS (test-first ordering in Phase 2; the only new package is test-only and justified in research R2).
 
 ## Phase 1: Setup
 
@@ -50,3 +50,11 @@ Analysis result: no gaps, conflicts, or ambiguous requirements. Constitution che
 - [x] T013 Run the full suite; zero failures
 - [x] T014 Check that `/open-spots.json` output is unchanged (FR-004) and run the W3C checker on a page with the new footer (FR-007)
 - [ ] T015 After deploy, confirm on the Azure test site that `/schemas/open-spots.json` returns 200 (SC-001)
+
+## Phase 6: Code review fixes (Bradley, 2026-11-29)
+
+- [x] T016 [US2] Replace the in-test checker with JsonSchema.Net (test project only) with format validation on; parse the schema once (it is registered globally by `$id`)
+- [x] T017 [US2] Test that a rating above 5 is rejected; confirm it fails, then add `"maximum": 5` to `averageRating`
+- [x] T018 [P] [US2] Test that a malformed date-time is rejected (proves formats are asserted)
+- [x] T019 [US2] Copy the schema and layout into the test output (`TestAssets/`) and load them from `AppContext.BaseDirectory` instead of `../../../../`
+- [x] T020 Record the deferred review items (feed DTO, `Link: rel="describedby"` header, `team` as a string) in research R5 and a follow-up issue
