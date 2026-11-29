@@ -23,11 +23,12 @@
     </section>
 }
 
-@if (Model.ConfirmedReservation is not null)
+@if (Model.ConfirmationId is Guid confirmationId)
 {
+    @* The links carry the ID so the fan never has to copy it by hand. *@
     <div class="alert alert-info" role="status">
-        <p class="mb-1">Save your reservation confirmation ID: <code>@Model.ConfirmedReservation.Id</code></p>
-        <p class="mb-0">Plans changed? <a asp-page="/Cancel">Cancel this reservation</a>. After the game, <a asp-page="/Rate">rate your spot</a>.</p>
+        <p class="mb-1">Save your reservation confirmation ID: <code>@confirmationId</code></p>
+        <p class="mb-0">Plans changed? <a asp-page="/Cancel" asp-route-id="@confirmationId">Cancel this reservation</a>. After the game, <a asp-page="/Rate" asp-route-id="@confirmationId">rate your spot</a>.</p>
     </div>
 }
 
@@ -89,15 +90,34 @@
                                 <span>@(spot.AverageRating is double average ? $"Rating: {average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
                             </p>
                             @* Every card has its own reserve form, so each field's id carries the spot id; otherwise the ids repeat
-                               (invalid HTML) and every hidden label points at the first card's input. *@
+                               (invalid HTML) and every hidden label points at the first card's input. Only the card that was
+                               submitted gets back its entered values and its field errors; the other cards stay empty. *@
+                            @{
+                                var wasSubmitted = spot.Id == Model.FailedListingId;
+                                var nameError = Model.FieldError(spot.Id, "FanName");
+                                var emailError = Model.FieldError(spot.Id, "Email");
+                                var plateError = Model.FieldError(spot.Id, "LicensePlate");
+                            }
                             <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
                                 <input type="hidden" asp-for="Reservation.ListingId" id="Reservation_ListingId_@spot.Id" value="@spot.Id" />
                                 <input type="hidden" name="sort" value="@Model.Sort" />
                                 <input type="hidden" name="team" value="@Model.TeamQuery" />
                                 <div class="row g-2">
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_FanName_@spot.Id">Your name</label><input class="form-control" asp-for="Reservation.FanName" id="Reservation_FanName_@spot.Id" placeholder="Your name" autocomplete="name" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_Email_@spot.Id">Email</label><input class="form-control" asp-for="Reservation.Email" id="Reservation_Email_@spot.Id" placeholder="Email" type="email" autocomplete="email" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_LicensePlate_@spot.Id">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" id="Reservation_LicensePlate_@spot.Id" placeholder="License plate" /></div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="visually-hidden" for="Reservation_FanName_@spot.Id">Your name</label>
+                                        <input class="form-control@(nameError is null ? "" : " is-invalid")" asp-for="Reservation.FanName" id="Reservation_FanName_@spot.Id" value="@(wasSubmitted ? Model.Reservation.FanName : "")" placeholder="Your name" autocomplete="name" aria-describedby="Reservation_FanName_error_@spot.Id" />
+                                        <span id="Reservation_FanName_error_@spot.Id" class="small text-danger @(nameError is null ? "field-validation-valid" : "field-validation-error")" data-valmsg-for="Reservation.FanName" data-valmsg-replace="true">@nameError</span>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="visually-hidden" for="Reservation_Email_@spot.Id">Email</label>
+                                        <input class="form-control@(emailError is null ? "" : " is-invalid")" asp-for="Reservation.Email" id="Reservation_Email_@spot.Id" value="@(wasSubmitted ? Model.Reservation.Email : "")" placeholder="Email" type="email" autocomplete="email" aria-describedby="Reservation_Email_error_@spot.Id" />
+                                        <span id="Reservation_Email_error_@spot.Id" class="small text-danger @(emailError is null ? "field-validation-valid" : "field-validation-error")" data-valmsg-for="Reservation.Email" data-valmsg-replace="true">@emailError</span>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="visually-hidden" for="Reservation_LicensePlate_@spot.Id">License plate</label>
+                                        <input class="form-control@(plateError is null ? "" : " is-invalid")" asp-for="Reservation.LicensePlate" id="Reservation_LicensePlate_@spot.Id" value="@(wasSubmitted ? Model.Reservation.LicensePlate : "")" placeholder="License plate" aria-describedby="Reservation_LicensePlate_error_@spot.Id" />
+                                        <span id="Reservation_LicensePlate_error_@spot.Id" class="small text-danger @(plateError is null ? "field-validation-valid" : "field-validation-error")" data-valmsg-for="Reservation.LicensePlate" data-valmsg-replace="true">@plateError</span>
+                                    </div>
                                 </div>
                                 <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
                                 <button class="btn btn-primary" type="submit">Reserve one spot</button>

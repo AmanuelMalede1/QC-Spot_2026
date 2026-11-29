@@ -9,8 +9,11 @@ public class RateModel(IQcSpotMarketplace marketplace) : PageModel
 {
     public RatingInput Rating { get; set; } = new();
 
-    public void OnGet()
+    // The confirmation on Find parking links here with ?id=, so the fan doesn't have to copy the ID by hand.
+    public void OnGet(Guid? id)
     {
+        Rating.ReservationId = id ?? Guid.Empty;
+        ModelState.Clear();
     }
 
     public async Task<IActionResult> OnPostAsync()
@@ -19,7 +22,7 @@ public class RateModel(IQcSpotMarketplace marketplace) : PageModel
         var bound = await TryUpdateModelAsync(Rating, "Rating");
         var valid = TryValidateModel(Rating, "Rating");
         string? error = null;
-        if (!bound || !valid ||!marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
+        if (!bound || !valid || !marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
         {
             if (!string.IsNullOrWhiteSpace(error)) ModelState.AddModelError(string.Empty, error);
             return Page();

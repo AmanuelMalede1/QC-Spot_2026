@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Primitives;
+using QC_Spot.Pages;
 using QC_Spot.Services;
 using static QC_Spot.Tests.Pages.PageModelTestContext;
 
@@ -25,11 +26,34 @@ public sealed class CancelPageTests
             ["Cancellation.Email"] = "not-an-email"
         });
 
-        await model.OnPostReserveAsync();
+        var result = await model.OnPostReserveAsync();
 
-        Assert.IsNotNull(model.ConfirmedReservation);
-        Assert.AreEqual("fan@example.com", model.ConfirmedReservation.Email);
+        Assert.IsInstanceOfType<RedirectToPageResult>(result, ModelErrors(model));
+        Assert.AreEqual("fan@example.com", marketplace.GetReservations().Single().Email);
         Assert.IsTrue(model.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void CancelPageFillsInTheConfirmationIdFromTheLink()
+    {
+        // Review item 4: the confirmation on Find parking links here with ?id=.
+        var id = Guid.NewGuid();
+        var model = AttachGet(new CancelModel(CreateMarketplace().Marketplace), $"?id={id}");
+
+        model.OnGet(id);
+
+        Assert.AreEqual(id, model.Cancellation.ReservationId);
+        Assert.IsTrue(model.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void CancelPageStartsBlankWithoutAnId()
+    {
+        var model = AttachGet(new CancelModel(CreateMarketplace().Marketplace), "");
+
+        model.OnGet(null);
+
+        Assert.IsNull(model.Cancellation.ReservationId);
     }
 
     [TestMethod]
@@ -46,7 +70,7 @@ public sealed class CancelPageTests
             ["Cancellation.ReservationId"] = "not-a-guid"
         });
         await reservationPage.OnPostReserveAsync();
-        var reservation = reservationPage.ConfirmedReservation;
+        var reservation = marketplace.GetReservations().SingleOrDefault();
         Assert.IsNotNull(reservation);
         var model = CreateCancelModel(marketplace, new Dictionary<string, StringValues>
         {
@@ -151,8 +175,9 @@ public sealed class CancelPageTests
         var parking = ReadPage("Parking.cshtml");
         var cancel = ReadPage("Cancel.cshtml");
 
-        StringAssert.Contains(parking, "Model.ConfirmedReservation.Id");
-        StringAssert.Contains(parking, "asp-page=\"/Cancel\"");
+        StringAssert.Contains(parking, "Model.ConfirmationId");
+        StringAssert.Contains(parking, "asp-page=\"/Cancel\" asp-route-id=\"@confirmationId\"");
+        StringAssert.Contains(parking, "asp-page=\"/Rate\" asp-route-id=\"@confirmationId\"");
         StringAssert.Contains(cancel, "asp-for=\"Cancellation.ReservationId\"");
         StringAssert.Contains(cancel, "asp-for=\"Cancellation.Email\"");
         Assert.AreEqual(1, cancel.Split("<form").Length - 1, "The Cancel page has exactly one form.");

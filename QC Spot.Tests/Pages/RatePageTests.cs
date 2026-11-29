@@ -76,6 +76,18 @@ public sealed class RatePageTests
     }
 
     [TestMethod]
+    public void RatePageFillsInTheConfirmationIdFromTheLink()
+    {
+        // Review item 4: the confirmation on Find parking links here with ?id=.
+        var id = Guid.NewGuid();
+        var model = AttachGet(new QC_Spot.Pages.RateModel(CreateMarketplace().Marketplace), $"?id={id}");
+
+        model.OnGet(id);
+
+        Assert.AreEqual(id, model.Rating.ReservationId);
+    }
+
+    [TestMethod]
     public void RatePageShowsOnlyTheRatingForm()
     {
         var page = ReadPage("Rate.cshtml");

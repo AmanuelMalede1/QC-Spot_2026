@@ -9,8 +9,11 @@ public class CancelModel(IQcSpotMarketplace marketplace) : PageModel
 {
     public CancellationInput Cancellation { get; set; } = new();
 
-    public void OnGet()
+    // The confirmation on Find parking links here with ?id=, so the fan doesn't have to copy the ID by hand.
+    public void OnGet(Guid? id)
     {
+        Cancellation.ReservationId = id;
+        ModelState.Clear();
     }
 
     public async Task<IActionResult> OnPostAsync()

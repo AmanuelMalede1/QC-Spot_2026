@@ -53,37 +53,68 @@ public class ParkingModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCa
             return OpenSpots.Count == 1 ? $"1 {team}spot" : $"{OpenSpots.Count} {team}spots";
         }
     }
+    public const string ConfirmationIdKey = "ConfirmationId";
     public ReservationInput Reservation { get; set; } = new();
-    public Reservation? ConfirmedReservation { get; private set; }
+    // The confirmation from the last successful reservation, carried across the redirect in TempData.
+    public Guid? ConfirmationId { get; private set; }
+    // The spot whose reserve form failed validation; only that card shows the entered values and field errors.
+    public Guid? FailedListingId { get; private set; }
 
-    public void OnGet() => LoadPage();
+    public void OnGet()
+    {
+        // TempData needs a request; page models built directly (e.g. in unit tests) have none.
+        var stored = PageContext.HttpContext is null ? null : TempData[ConfirmationIdKey];
+        // The cookie TempData serializer turns a GUID-shaped string back into a Guid, so accept either form.
+        ConfirmationId = stored switch
+        {
+            Guid id => id,
+            string value when Guid.TryParse(value, out var parsed) => parsed,
+            _ => null
+        };
+        LoadPage();
+    }
 
     public async Task<IActionResult> OnPostReserveAsync()
     {
+        // Validate explicitly too: when a request leaves the fields out entirely, binding skips validation.
         await TryUpdateModelAsync(Reservation, "Reservation");
+        TryValidateModel(Reservation, "Reservation");
         if (Reservation.ListingId == Guid.Empty)
         {
-            ModelState.AddModelError("Reservation.ListingId", "Choose a parking spot.");
+            ModelState.AddModelError(string.Empty, "Choose a parking spot.");
         }
-        if (marketplace.GetProjection(Reservation.ListingId) is null)
+        else if (marketplace.GetProjection(Reservation.ListingId) is null)
         {
             ModelState.AddModelError(string.Empty, "That parking spot is no longer available.");
         }
         if (!ModelState.IsValid)
         {
-            LoadPage();
-            return Page();
+            return FailedReservation();
         }
 
         if (!marketplace.TryReserve(Reservation.ListingId, Reservation.FanName, Reservation.Email, Reservation.LicensePlate, out var reservation, out var error))
         {
             ModelState.AddModelError(string.Empty, error!);
-            LoadPage();
-            return Page();
+            return FailedReservation();
         }
 
-        ConfirmedReservation = reservation;
+        // Post/Redirect/Get: refreshing the confirmation must not post the form again and book a second space.
         TempData["Success"] = "Your parking spot is reserved. Save your confirmation details for rating after the game.";
+        TempData[ConfirmationIdKey] = reservation!.Id.ToString();
+        ApplySort();
+        ApplyTeamFilter();
+        return RedirectToPage(new { sort = Sort, team = TeamQuery });
+    }
+
+    // The first error for one reserve-form field, shown only on the card that was submitted.
+    public string? FieldError(Guid spotId, string field) =>
+        spotId == FailedListingId && ModelState.TryGetValue($"Reservation.{field}", out var entry)
+            ? entry.Errors.Select(item => item.ErrorMessage).FirstOrDefault()
+            : null;
+
+    private PageResult FailedReservation()
+    {
+        FailedListingId = Reservation.ListingId;
         LoadPage();
         return Page();
     }

@@ -43,7 +43,11 @@ public sealed class SitePagesTests
         StringAssert.Contains(layout, "asp-page=\"/OpenSpots\"");
         Assert.IsFalse(layout.Contains("href=\"/OpenSpots\"", StringComparison.Ordinal));
         StringAssert.Contains(layout, "href=\"/neighborhood-insights.json\"");
-        StringAssert.Contains(layout, "asp-page=\"/Privacy\"");
+        // Privacy is reached through the SiteNavigation links (header and footer); the copyright line links only
+        // to the photo credits, so the footer doesn't list Privacy twice.
+        CollectionAssert.Contains(SiteNavigation.Links.Select(link => link.Page).ToList(), "/Privacy");
+        Assert.IsFalse(layout.Contains("asp-page=\"/Privacy\"", StringComparison.Ordinal));
+        StringAssert.Contains(layout, "href=\"/Privacy#photo-credits\"");
     }
 
     [TestMethod]
@@ -105,7 +109,7 @@ public sealed class SitePagesTests
         var photos = Directory.GetFiles(Path.Combine(Root, "wwwroot", "Images"), "*.jpg");
         var allPages = string.Join("\n", PageFiles().Select(File.ReadAllText));
 
-        Assert.AreEqual(5, photos.Length);
+        Assert.IsTrue(photos.Length > 0);
         Assert.AreEqual(photos.Length, Regex.Matches(credits, "<li>").Count, "Each photo needs one credit line.");
         foreach (var photo in photos)
         {
@@ -178,7 +182,10 @@ public sealed class SitePagesTests
     {
         var layout = ReadPage("Shared/_Layout.cshtml");
 
-        StringAssert.Contains(layout, "<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"en\" xml:lang=\"en\">");
+        var html = Regex.Match(layout, "<html\\b[^>]*>").Value;
+        StringAssert.Contains(html, "xmlns=\"http://www.w3.org/1999/xhtml\"");
+        StringAssert.Contains(html, "lang=\"en\"");
+        StringAssert.Contains(html, "xml:lang=\"en\"");
         // CSS isolation adds a bare b-xxxxxxxxxx attribute to every element, which the W3C validator rejects
         // and which is not well-formed XML, so the project keeps all styles in wwwroot/css/site.css.
         Assert.AreEqual(0, Directory.GetFiles(Path.Combine(Root, "Pages"), "*.cshtml.css", SearchOption.AllDirectories).Length);

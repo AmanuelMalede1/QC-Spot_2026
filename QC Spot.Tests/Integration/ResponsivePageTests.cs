@@ -28,24 +28,27 @@ public sealed class ResponsivePageTests
     [TestMethod]
     public void FilterBarIsAnAccessibleSearchLandmark()
     {
-        // Markup-only check: the behavior (filtering, empty message, count) is tested in TeamFilterPageTests.
+        // Markup-only check of the accessibility hooks; behavior (filtering, count, empty message) is tested on the
+        // page model in TeamFilterPageTests. Each check looks for one attribute so reordering markup doesn't break it.
         var page = ReadPage("Parking.cshtml");
         var script = File.ReadAllText(Path.Combine(Root, "wwwroot", "js", "site.js"));
 
         StringAssert.Contains(page, "role=\"search\"");
         // Team pills: links built from TeamOptions that keep the sort, with the selected one marked current.
-        StringAssert.Contains(page, "<ul class=\"team-pills\" aria-label=\"Filter by team\">");
-        StringAssert.Contains(page, "@foreach (var option in Model.TeamOptions)");
-        StringAssert.Contains(page, "asp-route-team=\"@option.Value\" asp-route-sort=\"@Model.Sort\"");
+        StringAssert.Contains(page, "class=\"team-pills\"");
+        StringAssert.Contains(page, "aria-label=\"Filter by team\"");
+        StringAssert.Contains(page, "Model.TeamOptions");
+        StringAssert.Contains(page, "asp-route-team=");
+        StringAssert.Contains(page, "asp-route-sort=");
         StringAssert.Contains(page, "aria-current=");
         // Sort keeps the team, is labelled, and has a no-JavaScript Apply fallback.
-        StringAssert.Contains(page, "<input type=\"hidden\" name=\"team\" value=\"@Model.TeamQuery\" />");
-        StringAssert.Contains(page, "<label for=\"sort\"");
-        StringAssert.Contains(page, "data-autosubmit=\"true\"");
+        StringAssert.Contains(page, "name=\"team\"");
+        StringAssert.Contains(page, "for=\"sort\"");
+        StringAssert.Contains(page, "data-autosubmit=");
         StringAssert.Contains(page, "sort-apply");
         StringAssert.Contains(script, "select[data-autosubmit]");
-        StringAssert.Contains(page, "role=\"status\">@Model.SpotCountText");
-        StringAssert.Contains(page, "role=\"status\">@Model.EmptySpotsMessage");
+        StringAssert.Contains(page, "@Model.SpotCountText");
+        StringAssert.Contains(page, "@Model.EmptySpotsMessage");
     }
 
     private static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
