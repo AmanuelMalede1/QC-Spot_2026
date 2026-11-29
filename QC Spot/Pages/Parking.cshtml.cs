@@ -44,6 +44,15 @@ public class ParkingModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCa
     public string EmptySpotsMessage => SelectedTeam is null
         ? "No open spots are listed yet. Check back soon."
         : "No open spots for this team yet.";
+    // Shown at the end of the filter bar, e.g. "2 spots" or "1 Reds spot".
+    public string SpotCountText
+    {
+        get
+        {
+            var team = SelectedTeam is Team selected ? selected.DisplayName() + " " : string.Empty;
+            return OpenSpots.Count == 1 ? $"1 {team}spot" : $"{OpenSpots.Count} {team}spots";
+        }
+    }
     public ReservationInput Reservation { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
 

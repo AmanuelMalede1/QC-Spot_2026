@@ -34,26 +34,29 @@
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
 <section class="mb-5" aria-labelledby="spots-heading">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
-        <h2 id="spots-heading" class="h3 section-heading mb-0">Available parking</h2>
-        @* One GET form for both choices, so filtering never resets the sort and sorting never resets the filter. *@
-        <form method="get" role="search" aria-label="Filter and sort parking" class="d-flex flex-column flex-sm-row align-items-sm-end gap-2">
-            <div>
-                <label for="team" class="form-label mb-1">Team</label>
-                <select asp-for="TeamQuery" asp-items="Model.TeamOptions" id="team" name="team" class="form-select">
-                    <option value="">All teams</option>
-                </select>
-            </div>
-            <div>
-                <label for="sort" class="form-label mb-1">Sort by</label>
-                <select asp-for="Sort" id="sort" name="sort" class="form-select">
-                    <option value="@ParkingModel.ClosestSort">Closest first</option>
-                    <option value="@ParkingModel.PriceLowToHighSort">Price low to high</option>
-                    <option value="@ParkingModel.PriceHighToLowSort">Price high to low</option>
-                </select>
-            </div>
-            <button class="btn btn-outline-primary" type="submit">Apply</button>
+    <h2 id="spots-heading" class="h3 section-heading mb-3">Available parking</h2>
+    <div class="filter-bar mb-3" role="search" aria-label="Filter and sort parking">
+        @* Team pills are plain links that keep the current sort, so they work without JavaScript and can be bookmarked. *@
+        <ul class="team-pills" aria-label="Filter by team">
+            <li><a class="team-pill@(Model.SelectedTeam is null ? " active" : "")" asp-page="/Parking" asp-route-sort="@Model.Sort" aria-current="@(Model.SelectedTeam is null ? "true" : null)">All teams</a></li>
+            @foreach (var option in Model.TeamOptions)
+            {
+                var isSelected = string.Equals(option.Value, Model.TeamQuery, StringComparison.Ordinal);
+                <li><a class="team-pill@(isSelected ? " active" : "")" asp-page="/Parking" asp-route-team="@option.Value" asp-route-sort="@Model.Sort" aria-current="@(isSelected ? "true" : null)">@option.Text</a></li>
+            }
+        </ul>
+        @* The sort keeps the selected team. site.js submits on change; the Apply button is the no-JavaScript fallback. *@
+        <form method="get" class="sort-form">
+            <input type="hidden" name="team" value="@Model.TeamQuery" />
+            <label for="sort" class="sort-label">Sort</label>
+            <select asp-for="Sort" id="sort" name="sort" class="form-select form-select-sm" data-autosubmit="true">
+                <option value="@ParkingModel.ClosestSort">Closest first</option>
+                <option value="@ParkingModel.PriceLowToHighSort">Price low to high</option>
+                <option value="@ParkingModel.PriceHighToLowSort">Price high to low</option>
+            </select>
+            <button class="btn btn-outline-primary btn-sm sort-apply" type="submit">Apply</button>
         </form>
+        <p class="spot-count mb-0" role="status">@Model.SpotCountText</p>
     </div>
     @if (Model.OpenSpots.Count == 0)
     {
@@ -85,14 +88,16 @@
                             <p class="small mb-3">
                                 <span>@(spot.AverageRating is double average ? $"Rating: {average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
                             </p>
+                            @* Every card has its own reserve form, so each field's id carries the spot id; otherwise the ids repeat
+                               (invalid HTML) and every hidden label points at the first card's input. *@
                             <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
-                                <input type="hidden" asp-for="Reservation.ListingId" value="@spot.Id" />
+                                <input type="hidden" asp-for="Reservation.ListingId" id="Reservation_ListingId_@spot.Id" value="@spot.Id" />
                                 <input type="hidden" name="sort" value="@Model.Sort" />
                                 <input type="hidden" name="team" value="@Model.TeamQuery" />
                                 <div class="row g-2">
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.FanName">Your name</label><input class="form-control" asp-for="Reservation.FanName" placeholder="Your name" autocomplete="name" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.Email">Email</label><input class="form-control" asp-for="Reservation.Email" placeholder="Email" type="email" autocomplete="email" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.LicensePlate">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" placeholder="License plate" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_FanName_@spot.Id">Your name</label><input class="form-control" asp-for="Reservation.FanName" id="Reservation_FanName_@spot.Id" placeholder="Your name" autocomplete="name" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_Email_@spot.Id">Email</label><input class="form-control" asp-for="Reservation.Email" id="Reservation_Email_@spot.Id" placeholder="Email" type="email" autocomplete="email" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_LicensePlate_@spot.Id">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" id="Reservation_LicensePlate_@spot.Id" placeholder="License plate" /></div>
                                 </div>
                                 <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
                                 <button class="btn btn-primary" type="submit">Reserve one spot</button>

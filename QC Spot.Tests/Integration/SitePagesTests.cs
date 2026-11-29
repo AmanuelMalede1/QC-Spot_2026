@@ -186,6 +186,23 @@ public sealed class SitePagesTests
     }
 
     [TestMethod]
+    public void EachReserveFormUsesIdsUniqueToItsSpot()
+    {
+        var page = ReadPage("Parking.cshtml");
+
+        // One reserve form per spot card: ids must include the spot id, and labels must point at them.
+        foreach (var field in new[] { "ListingId", "FanName", "Email", "LicensePlate" })
+        {
+            StringAssert.Contains(page, $"id=\"Reservation_{field}_@spot.Id\"");
+        }
+        foreach (var field in new[] { "FanName", "Email", "LicensePlate" })
+        {
+            StringAssert.Contains(page, $"for=\"Reservation_{field}_@spot.Id\"");
+        }
+        Assert.IsFalse(page.Contains("<label class=\"visually-hidden\" asp-for=\"Reservation.", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void TimeElementsUseAMachineReadableValueTheValidatorAccepts()
     {
         var game = new QC_Spot.Models.HomeGame { Start = new DateTimeOffset(2026, 11, 29, 18, 0, 0, TimeSpan.Zero) };

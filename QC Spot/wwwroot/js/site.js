@@ -1,4 +1,9 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿// Find parking: changing the sort submits its form right away. The Apply button next to it is hidden
+// once this script runs and stays as the fallback when JavaScript is off.
+document.documentElement.classList.add("js");
 
-// Write your JavaScript code.
+document.querySelectorAll("select[data-autosubmit]").forEach(function (select) {
+    select.addEventListener("change", function () {
+        select.form.submit();
+    });
+});

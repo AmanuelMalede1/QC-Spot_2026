@@ -136,6 +136,22 @@ public sealed class TeamFilterPageTests
     }
 
     [TestMethod]
+    public void SpotCountNamesTheSelectedTeamAndPluralizes()
+    {
+        var (all, _) = CreatePagesWithOneSpotPerTeam();
+        all.OnGet();
+        var (reds, _) = CreatePagesWithOneSpotPerTeam();
+        reds.TeamQuery = "Reds";
+        reds.OnGet();
+        var empty = new ParkingModel(CreateMarketplace().Marketplace) { TeamQuery = "FcCincinnati" };
+        empty.OnGet();
+
+        Assert.AreEqual("3 spots", all.SpotCountText);
+        Assert.AreEqual("1 Reds spot", reds.SpotCountText);
+        Assert.AreEqual("0 FC Cincinnati spots", empty.SpotCountText);
+    }
+
+    [TestMethod]
     public void TeamOptionsAreBuiltFromTheTeamEnum()
     {
         var model = new ParkingModel(CreateMarketplace().Marketplace);

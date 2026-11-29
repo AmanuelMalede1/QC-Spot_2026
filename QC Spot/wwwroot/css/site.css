@@ -201,6 +201,100 @@ a {
   padding-left: .75rem;
 }
 
+/* Find parking filter bar: team pills, sort, and spot count in one row. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1rem;
+  padding: .75rem 1rem;
+  background: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 .25rem 1rem rgba(15, 42, 82, .08);
+}
+
+.team-pills {
+  display: flex;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-pill {
+  display: inline-block;
+  padding: .375rem .9rem;
+  /* 3.72:1 on white, above the 3:1 WCAG minimum for control boundaries. */
+  border: 1px solid #7b8597;
+  border-radius: 999px;
+  color: var(--qc-text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.team-pill:hover,
+.team-pill:focus {
+  border-color: var(--qc-navy);
+  color: var(--qc-navy);
+}
+
+/* Selected pill: white on navy (14.25:1). */
+.team-pill.active {
+  background: var(--qc-navy);
+  border-color: var(--qc-navy);
+  color: #ffffff;
+}
+
+.sort-form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-left: auto;
+}
+
+.sort-label {
+  color: var(--qc-muted);
+  font-size: .875rem;
+}
+
+.sort-form .form-select {
+  width: auto;
+}
+
+/* site.js submits the sort on change, so the Apply button is only needed without JavaScript. */
+.js .sort-apply {
+  display: none;
+}
+
+.spot-count {
+  color: var(--qc-muted);
+  font-size: .875rem;
+  white-space: nowrap;
+}
+
+/* Phones: the pills scroll sideways in one row instead of wrapping onto two lines. */
+@media (max-width: 767.98px) {
+  .team-pills {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .team-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .team-pill {
+    padding: .3rem .7rem;
+    font-size: .875rem;
+  }
+
+  .sort-form {
+    margin-left: 0;
+  }
+}
+
 .listing-panel {
   background: var(--qc-mint);
 }
