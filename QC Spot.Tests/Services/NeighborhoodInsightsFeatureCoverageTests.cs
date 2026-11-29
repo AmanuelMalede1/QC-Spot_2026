@@ -242,6 +242,33 @@ public sealed class NeighborhoodInsightsContractCoverageTests
     }
 
     [TestMethod]
+    public void DefaultTimeoutAllowsASleepingProviderToWake()
+    {
+        Assert.AreEqual(TimeSpan.FromSeconds(30), new NeighborhoodInsightsOptions().Timeout);
+    }
+
+    [TestMethod]
+    public void WorkerRetriesSoonerWhenDataIsMissingOrStale()
+    {
+        var options = new NeighborhoodInsightsOptions { RefreshMinutes = 60, FailureRetryMinutes = 5 };
+        var fresh = new NeighborhoodInsightsView([], DateTimeOffset.UtcNow, IsStale: false, HasSnapshot: true);
+        var stale = fresh with { IsStale = true };
+        var missing = new NeighborhoodInsightsView([], null, IsStale: false, HasSnapshot: false);
+
+        Assert.AreEqual(TimeSpan.FromMinutes(60), NeighborhoodInsightsRefreshWorker.NextDelay(fresh, options));
+        Assert.AreEqual(TimeSpan.FromMinutes(5), NeighborhoodInsightsRefreshWorker.NextDelay(stale, options));
+        Assert.AreEqual(TimeSpan.FromMinutes(5), NeighborhoodInsightsRefreshWorker.NextDelay(missing, options));
+    }
+
+    [TestMethod]
+    public void FailureRetryIsNeverLongerThanTheRefreshInterval()
+    {
+        var options = new NeighborhoodInsightsOptions { RefreshMinutes = 3, FailureRetryMinutes = 10 };
+
+        Assert.AreEqual(TimeSpan.FromMinutes(3), options.FailureRetryInterval);
+    }
+
+    [TestMethod]
     public async Task T033_PersistedRowsLoadWithoutProviderCallOrPrivateFields()
     {
         using var factory = new SqliteNeighborhoodInsightsFactory();
