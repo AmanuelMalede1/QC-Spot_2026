@@ -415,6 +415,17 @@ Ratings are 1 to 5 stars. There is one review per booking.
 
 [FC Cincinnati Stats API](https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/18267/schedule)
 
+## Developer Feeds
+
+QC Spot publishes its data as REST/JSON, each feed with a JSON Schema (draft 2020-12). Both are linked under "For developers" in the site footer.
+
+| Feed | URL | JSON Schema |
+|------|-----|-------------|
+| Open parking spots (closest first) | `/open-spots.json` | [`/schemas/open-spots.json`](QC%20Spot/wwwroot/schemas/open-spots.json) |
+| Neighborhood insights (from Metro Biz Advisor) | `/neighborhood-insights.json` | [`/schemas/neighborhood-insights.json`](QC%20Spot/wwwroot/schemas/neighborhood-insights.json) |
+
+In the open spots feed, `game.team` is a number: 0 = Bengals, 1 = Reds, 2 = FC Cincinnati. `game.displayTeam` has the readable name. Automated tests check the real feed against its schema, so the two stay in sync.
+
 ## Database
  
 QC Spot stores its data in **Azure SQL Database** (free serverless tier, overage billing disabled), accessed with **Entity Framework Core** migrations. The instructor approved using Azure SQL instead of the MySQL In App database.
