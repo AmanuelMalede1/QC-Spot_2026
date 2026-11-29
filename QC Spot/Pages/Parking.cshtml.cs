@@ -10,6 +10,7 @@ namespace QC_Spot.Pages;
 public class ParkingModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCatalog? neighborhoodInsights = null) : PageModel
 {
     private readonly NeighborhoodInsightsCatalog insights = neighborhoodInsights ?? CreateFallbackCatalog();
+    private const string ConfirmationIdKey = "ConfirmationId";
     public const string ClosestSort = "distance";
     public const string PriceLowToHighSort = "price-asc";
     public const string PriceHighToLowSort = "price-desc";
@@ -56,7 +57,16 @@ public class ParkingModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCa
     public ReservationInput Reservation { get; set; } = new();
     public Reservation? ConfirmedReservation { get; private set; }
 
-    public void OnGet() => LoadPage();
+    // A successful reservation redirects here (Post/Redirect/Get) so refreshing can't book a second spot.
+    // The confirmation ID comes along in TempData for that one request.
+    public void OnGet()
+    {
+        if (TempData?[ConfirmationIdKey] is string id && Guid.TryParse(id, out var reservationId))
+        {
+            ConfirmedReservation = marketplace.GetReservations().FirstOrDefault(reservation => reservation.Id == reservationId);
+        }
+        LoadPage();
+    }
 
     public async Task<IActionResult> OnPostReserveAsync()
     {
@@ -65,7 +75,7 @@ public class ParkingModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCa
         {
             ModelState.AddModelError("Reservation.ListingId", "Choose a parking spot.");
         }
-        if (marketplace.GetProjection(Reservation.ListingId) is null)
+        else if (marketplace.GetProjection(Reservation.ListingId) is null)
         {
             ModelState.AddModelError(string.Empty, "That parking spot is no longer available.");
         }
@@ -84,8 +94,11 @@ public class ParkingModel(IQcSpotMarketplace marketplace, NeighborhoodInsightsCa
 
         ConfirmedReservation = reservation;
         TempData["Success"] = "Your parking spot is reserved. Save your confirmation details for rating after the game.";
-        LoadPage();
-        return Page();
+        TempData[ConfirmationIdKey] = reservation!.Id.ToString();
+        // Normalize the sort and team so the redirect keeps the fan's view of the list.
+        ApplySort();
+        ApplyTeamFilter();
+        return RedirectToPage(new { sort = Sort, team = TeamQuery });
     }
 
     // Accepts only team names (case-insensitive), so ?team=reds works but ?team=Lakers or ?team=5 do not.
