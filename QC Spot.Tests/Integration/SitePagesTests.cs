@@ -1,0 +1,178 @@
+using System.Text.RegularExpressions;
+using QC_Spot.Pages;
+
+namespace QC_Spot.Tests.Integration;
+
+// Feature 007: shared layout, navigation, privacy content, and markup quality (IS 7024 grade sheet item 10).
+[TestClass]
+public sealed class SitePagesTests
+{
+    [TestMethod]
+    public void NavigationListsEveryPageInOrder()
+    {
+        CollectionAssert.AreEqual(
+            new[] { "/Index", "/Parking", "/Cancel", "/Rate", "/Privacy" },
+            SiteNavigation.Links.Select(link => link.Page).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "Home", "Find parking", "Cancel", "Rate", "Privacy" },
+            SiteNavigation.Links.Select(link => link.Title).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("/Parking", "/Parking", true)]
+    [DataRow("/parking", "/Parking", true)]
+    [DataRow("/Index", "/Parking", false)]
+    [DataRow(null, "/Index", false)]
+    public void CurrentPageIsMatchedByPath(string? currentPage, string linkPage, bool expected)
+    {
+        Assert.AreEqual(expected, SiteNavigation.IsCurrent(new SiteLink("Any", linkPage), currentPage));
+    }
+
+    [TestMethod]
+    public void LayoutHasSkipLinkLogoNavigationStatusMessagesAndFooterLinks()
+    {
+        var layout = ReadPage("Shared/_Layout.cshtml");
+
+        StringAssert.Contains(layout, "href=\"#main-content\"");
+        StringAssert.Contains(layout, "<main id=\"main-content\"");
+        StringAssert.Contains(layout, "src=\"~/Images/logo_QC-Spot.png\"");
+        StringAssert.Contains(layout, "SiteNavigation.Links");
+        StringAssert.Contains(layout, "aria-current=");
+        StringAssert.Contains(layout, "<partial name=\"_StatusMessage\" />");
+        StringAssert.Contains(layout, "href=\"/OpenSpots\"");
+        StringAssert.Contains(layout, "href=\"/neighborhood-insights.json\"");
+        StringAssert.Contains(layout, "asp-page=\"/Privacy\"");
+    }
+
+    [TestMethod]
+    public void StatusMessagePartialShowsTempDataSuccessAsAStatus()
+    {
+        var partial = ReadPage("Shared/_StatusMessage.cshtml");
+
+        StringAssert.Contains(partial, "TempData[\"Success\"]");
+        StringAssert.Contains(partial, "role=\"status\"");
+    }
+
+    [TestMethod]
+    public void PagesNoLongerRenderTheirOwnCopyOfTheSuccessMessage()
+    {
+        foreach (var page in PageFiles().Where(path => !path.EndsWith("_StatusMessage.cshtml", StringComparison.Ordinal)))
+        {
+            Assert.IsFalse(File.ReadAllText(page).Contains("TempData[\"Success\"]"), $"{Path.GetFileName(page)} should rely on the shared status message.");
+        }
+    }
+
+    [TestMethod]
+    public void HomeShowsGamesAndTheListingFormOnly()
+    {
+        var page = ReadPage("Index.cshtml");
+
+        StringAssert.Contains(page, "id=\"games-heading\"");
+        StringAssert.Contains(page, "Have a spot to share?");
+        StringAssert.Contains(page, "asp-page-handler=\"List\"");
+        Assert.IsFalse(page.Contains("Reservation.", StringComparison.Ordinal));
+        Assert.IsFalse(page.Contains("Cancellation.", StringComparison.Ordinal));
+        Assert.IsFalse(page.Contains("Rating.", StringComparison.Ordinal));
+        Assert.IsFalse(page.Contains("neighborhood-insights-heading", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void PrivacyPageCoversDataPublicViewServicesCookiesRetentionAndContact()
+    {
+        var page = ReadPage("Privacy.cshtml");
+
+        foreach (var text in new[]
+        {
+            "What we collect", "license plate", "email address", "map coordinates",
+            "What other people can see", "We never show names, email addresses, or license plates",
+            "US Census Bureau Geocoder", "National Weather Service", "Metro Biz Advisor", "MLB Stats API and ESPN",
+            "Cookies", "do not use analytics",
+            "How long we keep it", "GitHub repository"
+        })
+        {
+            StringAssert.Contains(page, text);
+        }
+        Assert.IsFalse(page.Contains("Use this page to detail your site's privacy policy"));
+    }
+
+    [TestMethod]
+    public void EveryPhotoIsUsedAndCreditedOnThePrivacyPage()
+    {
+        var privacy = ReadPage("Privacy.cshtml");
+        var credits = privacy[privacy.IndexOf("id=\"photo-credits\"", StringComparison.Ordinal)..];
+        var photos = Directory.GetFiles(Path.Combine(Root, "wwwroot", "Images"), "*.jpg");
+        var allPages = string.Join("\n", PageFiles().Select(File.ReadAllText));
+
+        Assert.AreEqual(5, photos.Length);
+        Assert.AreEqual(photos.Length, Regex.Matches(credits, "<li>").Count, "Each photo needs one credit line.");
+        foreach (var photo in photos)
+        {
+            StringAssert.Contains(allPages, $"~/Images/{Path.GetFileName(photo)}");
+        }
+    }
+
+    [TestMethod]
+    public void EveryPhotoStaysSmallEnoughForPhones()
+    {
+        // SC-005: total photo weight on any page stays under 600 KB; the largest page (Home) uses two photos.
+        foreach (var photo in Directory.GetFiles(Path.Combine(Root, "wwwroot", "Images"), "*.jpg"))
+        {
+            Assert.IsTrue(new FileInfo(photo).Length < 300 * 1024, $"{Path.GetFileName(photo)} is too large.");
+        }
+    }
+
+    [TestMethod]
+    public void ThemeUsesContrastCheckedColors()
+    {
+        var css = File.ReadAllText(Path.Combine(Root, "wwwroot", "css", "site.css")).Replace("\r\n", "\n");
+
+        // Research R6: Bootstrap's #6c757d (4.42:1) and the old #0077cc link (4.38:1) failed AA on the page background.
+        StringAssert.Contains(css, "--bs-secondary-color: var(--qc-muted)");
+        StringAssert.Contains(css, "--qc-muted: #5a6472");
+        StringAssert.Contains(css, "--qc-link: #0b5cad");
+        Assert.IsFalse(css.Contains("color: #0077cc", StringComparison.OrdinalIgnoreCase));
+        // Gold text (1.7:1 on white) is only allowed on the navy hero.
+        var eyebrow = Regex.Match(css, "\\n\\.eyebrow \\{[^}]*\\}").Value;
+        StringAssert.Contains(eyebrow, "var(--qc-teal)");
+        StringAssert.Contains(css, ".hero .eyebrow {\n  color: var(--qc-gold);");
+    }
+
+    [TestMethod]
+    public void ImagesHaveAltWidthHeightAndAreSelfClosed()
+    {
+        foreach (var file in PageFiles())
+        {
+            foreach (Match tag in Regex.Matches(File.ReadAllText(file), "<img\\b[^>]*>"))
+            {
+                var name = Path.GetFileName(file);
+                StringAssert.Contains(tag.Value, "alt=\"", $"{name}: {tag.Value}");
+                StringAssert.Contains(tag.Value, "width=\"", $"{name}: {tag.Value}");
+                StringAssert.Contains(tag.Value, "height=\"", $"{name}: {tag.Value}");
+                StringAssert.EndsWith(tag.Value, "/>", $"{name}: {tag.Value}");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void MarkupIsXhtmlStyleWellFormed()
+    {
+        foreach (var file in PageFiles())
+        {
+            var name = Path.GetFileName(file);
+            var text = File.ReadAllText(file);
+            foreach (Match tag in Regex.Matches(text, "<(input|meta|link|br|hr)\\b[^>]*>"))
+            {
+                StringAssert.EndsWith(tag.Value, "/>", $"{name}: void elements must be closed: {tag.Value}");
+            }
+            // Element names are lowercase (the DOCTYPE declaration is the only exception).
+            Assert.AreEqual(0, Regex.Matches(text, "</?[A-Z][A-Za-z]*[\\s>/]").Count, $"{name} has an uppercase tag.");
+        }
+    }
+
+    private static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
+
+    private static string ReadPage(string name) => File.ReadAllText(Path.Combine(Root, "Pages", name));
+
+    private static IEnumerable<string> PageFiles() =>
+        Directory.GetFiles(Path.Combine(Root, "Pages"), "*.cshtml", SearchOption.AllDirectories);
+}

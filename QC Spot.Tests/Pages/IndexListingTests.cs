@@ -13,12 +13,37 @@ namespace QC_Spot.Tests.Pages;
 public sealed class IndexListingTests
 {
     [TestMethod]
-    public void GetLoadsGamesAndOpenSpots()
+    public void GetLoadsGamesAndReturnsTheHomePage()
     {
         var model = CreateModel();
-        model.OnGet();
+        var result = model.OnGet();
+        Assert.IsInstanceOfType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(result);
         Assert.IsTrue(model.UpcomingGames.Count > 0);
-        Assert.AreEqual(0, model.OpenSpots.Count);
+    }
+
+    [TestMethod]
+    [DataRow("?team=Reds&sort=price-asc", "price-asc", "Reds")]
+    [DataRow("?team=Lakers", null, "Lakers")]
+    [DataRow("?sort=banana", "banana", null)]
+    public void OldHomePageFilterLinksRedirectToFindParkingWithTheSameValues(string query, string? expectedSort, string? expectedTeam)
+    {
+        var model = PageModelTestContext.AttachGet(CreateModel(), query);
+
+        var result = model.OnGet() as RedirectToPageResult;
+
+        // FR-009: values are passed through untouched; the Parking page applies its own fallbacks.
+        Assert.IsNotNull(result);
+        Assert.AreEqual("/Parking", result.PageName);
+        Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
+        Assert.AreEqual(expectedTeam, result.RouteValues?["team"]);
+    }
+
+    [TestMethod]
+    public void HomePageWithoutFilterQueryDoesNotRedirect()
+    {
+        var model = PageModelTestContext.AttachGet(CreateModel(), "?utm=newsletter");
+
+        Assert.IsInstanceOfType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(model.OnGet());
     }
 
     [TestMethod]
@@ -27,7 +52,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host",
             ["Listing.Address"] = "123 Main St",
@@ -45,31 +70,18 @@ public sealed class IndexListingTests
     }
 
     [TestMethod]
-    [DataRow("price-asc", "price-asc")]
-    [DataRow("price-desc", "price-desc")]
-    [DataRow("banana", "distance")]
-    [DataRow(null, "distance")]
-    public async Task ListingRedirectKeepsSelectedSort(string? postedSort, string expectedSort)
+    public async Task SuccessfulListingRedirectsToFindParking()
     {
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var values = new Dictionary<string, StringValues>
-        {
-            ["Listing.HomeownerName"] = "Host",
-            ["Listing.Address"] = "123 Main St",
-            ["Listing.TotalSpaces"] = "1",
-            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
-            ["Listing.PricePerSpot"] = "20"
-        };
-        if (postedSort is not null) values["sort"] = postedSort;
-        var model = IndexCancellationTests.CreatePageModel(marketplace, values);
-        model.Sort = postedSort;
+        var model = PageModelTestContext.CreateIndexModel(marketplace, ListingForm(catalog, "123 Main St"));
 
-        var result = await model.OnPostListAsync() as Microsoft.AspNetCore.Mvc.RedirectToPageResult;
+        var result = await model.OnPostListAsync() as RedirectToPageResult;
 
+        // FR-007: the homeowner lands where the new spot is listed.
         Assert.IsNotNull(result);
-        Assert.AreEqual(expectedSort, result.RouteValues?["sort"]);
+        Assert.AreEqual("/Parking", result.PageName);
     }
 
     [TestMethod]
@@ -78,7 +90,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host",
             ["Listing.Address"] = "123 Main St",
@@ -87,7 +99,7 @@ public sealed class IndexListingTests
             ["Listing.PricePerSpot"] = "20"
         });
         await model.OnPostListAsync();
-        Assert.AreEqual(0, model.OpenSpots.Count);
+        Assert.AreEqual(0, marketplace.GetOpenListings().Count);
     }
 
     [TestMethod]
@@ -97,7 +109,7 @@ public sealed class IndexListingTests
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
         var gameId = catalog.GetGames()[0].Id;
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host",
             ["Listing.Address"] = "123 Main St",
@@ -127,7 +139,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host",
             ["Listing.Address"] = "412 Elm St, Cincinnati, OH 45220",
@@ -153,7 +165,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "123 Nowhere Rd",
             ["Listing.TotalSpaces"] = "1", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
@@ -171,7 +183,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "Boundary St",
             ["Listing.TotalSpaces"] = "1", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
@@ -189,7 +201,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "Temporary Failure St",
             ["Listing.TotalSpaces"] = "3", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "45"
@@ -211,7 +223,7 @@ public sealed class IndexListingTests
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
         var geocoder = new FakeAddressGeocoder();
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "   ",
             ["Listing.TotalSpaces"] = "1", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
@@ -230,7 +242,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "Far Away",
             ["Listing.TotalSpaces"] = "2", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
@@ -251,7 +263,7 @@ public sealed class IndexListingTests
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
         var geocoder = new FakeAddressGeocoder();
-        var model = IndexCancellationTests.CreatePageModel(marketplace, new Dictionary<string, StringValues>
+        var model = PageModelTestContext.CreateIndexModel(marketplace, new Dictionary<string, StringValues>
         {
             ["Listing.HomeownerName"] = "Host", ["Listing.Address"] = "  ",
             ["Listing.TotalSpaces"] = "Invalid", ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(), ["Listing.PricePerSpot"] = "30"
@@ -282,7 +294,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
-        var model = IndexCancellationTests.CreatePageModel(marketplace, ListingForm(catalog, "1 Columbus Ave"),
+        var model = PageModelTestContext.CreateIndexModel(marketplace, ListingForm(catalog, "1 Columbus Ave"),
             new FakeAddressGeocoder(_ => GeocodeResult.OutsideArea("1 COLUMBUS AVE, COLUMBUS, OH", 39.96, -82.99)));
 
         await model.OnPostListAsync();
@@ -298,7 +310,7 @@ public sealed class IndexListingTests
         var store = new InMemoryQcSpotStore(catalog);
         var marketplace = new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance);
         // About 1.38 miles north of Fountain Square.
-        var model = IndexCancellationTests.CreatePageModel(marketplace, ListingForm(catalog, "412 Elm St"),
+        var model = PageModelTestContext.CreateIndexModel(marketplace, ListingForm(catalog, "412 Elm St"),
             new FakeAddressGeocoder(_ => GeocodeResult.Found("412 ELM ST, CINCINNATI, OH, 45220", 39.1218, -84.5120)));
 
         await model.OnPostListAsync();
@@ -315,7 +327,7 @@ public sealed class IndexListingTests
         var catalog = new SeededHomeGameCatalog();
         var marketplace = new QcSpotMarketplace(new InMemoryQcSpotStore(catalog), catalog, NullLogger<QcSpotMarketplace>.Instance);
         var geocoder = new FakeAddressGeocoder();
-        var model = IndexCancellationTests.CreatePageModel(marketplace, ListingForm(catalog, "412 Elm St"), geocoder);
+        var model = PageModelTestContext.CreateIndexModel(marketplace, ListingForm(catalog, "412 Elm St"), geocoder);
         using var aborted = new CancellationTokenSource();
         model.HttpContext.RequestAborted = aborted.Token;
         aborted.Cancel();

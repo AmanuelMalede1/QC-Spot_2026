@@ -36,6 +36,20 @@ Use your Android or IOS device to find parking near the stadium, or earn money f
 
 The mockups show street addresses to keep the drawing readable. The real app shows only an approximate location (for example, "400 block of Elm St") until a booking is confirmed.
 
+## Site Pages
+
+The live site has one page per task. Every page shares the same header, navigation, and footer (feature 007, `specs/007-multi-page-site`).
+
+| Page | URL | What it does |
+|------|-----|--------------|
+| Home | `/` | Upcoming home games with weather and open-spot counts, plus the "Have a spot to share?" listing form |
+| Find parking | `/Parking` | Team filter and sort, open spots with reserve forms, and Metro Biz Advisor neighborhood insights |
+| Cancel | `/Cancel` | Cancel a reservation with its confirmation ID and booking email |
+| Rate | `/Rate` | Rate a spot from 1 to 5 stars after the game |
+| Privacy | `/Privacy` | What we collect, what is public, outside services, cookies, retention, and photo credits |
+
+Old links such as `/?team=Reds&sort=price-asc` redirect to `/Parking` with the same filters. Photos come from Wikimedia Commons under free licenses and are credited on the Privacy page.
+
 ## Functional Requirements 
 
 ### Requirement 100.0: Browse Events

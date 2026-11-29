@@ -228,11 +228,13 @@ public sealed class WeatherForecastCatalogTests
         var store = new InMemoryQcSpotStore(games);
         var marketplace = new QcSpotMarketplace(store, games, NullLogger<QcSpotMarketplace>.Instance, weather);
         marketplace.TryCreateListing("Pat", "1 Main St", 2, 0.5m, WeatherTestData.GameId("g"), 20m, out _);
-            var model = new IndexModel(marketplace, new FakeAddressGeocoder());
+        var model = new IndexModel(marketplace, new FakeAddressGeocoder());
+        var parking = new ParkingModel(marketplace);
 
         model.OnGet();
+        parking.OnGet();
         _ = model.WeatherLines(WeatherTestData.GameId("g"));
-        _ = model.OpenSpots.Select(spot => spot.Weather).ToList();
+        _ = parking.OpenSpots.Select(spot => spot.Weather).ToList();
 
         Assert.AreEqual(0, handler.Calls);
         CollectionAssert.AreEqual(new[] { WeatherProvider.ForecastCloserMessage }, model.WeatherLines(WeatherTestData.GameId("g")).ToArray());
@@ -247,12 +249,14 @@ public sealed class WeatherForecastCatalogTests
         await weather.RefreshAsync(CancellationToken.None);
         var marketplace = new QcSpotMarketplace(new InMemoryQcSpotStore(games), games, NullLogger<QcSpotMarketplace>.Instance, weather);
         Assert.IsTrue(marketplace.TryCreateListing("Pat", "1 Main St", 2, 0.5m, WeatherTestData.GameId("g"), 20m, out var error), error);
-            var model = new IndexModel(marketplace, new FakeAddressGeocoder());
+        var model = new IndexModel(marketplace, new FakeAddressGeocoder());
+        var parking = new ParkingModel(marketplace);
 
         model.OnGet();
+        parking.OnGet();
 
         var gameLines = model.WeatherLines(WeatherTestData.GameId("g"));
-        var spotLines = WeatherDisplay.Lines(model.OpenSpots.Single().Weather);
+        var spotLines = WeatherDisplay.Lines(parking.OpenSpots.Single().Weather);
         CollectionAssert.AreEqual(gameLines.ToArray(), spotLines.ToArray());
         StringAssert.StartsWith(gameLines[0], "Hour 2 · 62°F · 10% chance");
         Assert.AreEqual(WeatherProvider.NoRainMessage, gameLines[1]);
@@ -270,16 +274,20 @@ public sealed class WeatherForecastCatalogTests
     }
 
     [TestMethod]
-    public void HomePageRendersWeatherOnBothCardTypes()
+    public void GameCardsAndParkingCardsBothRenderWeather()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        var home = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        var parking = File.ReadAllText(Path.Combine(root, "Pages", "Parking.cshtml"));
 
-        StringAssert.Contains(page, "Model.WeatherLines(game.Id)");
-        StringAssert.Contains(page, "WeatherDisplay.Lines(spot.Weather)");
-        Assert.IsFalse(page.Contains("Weather updates are available on parking listings"));
-        // Screen readers ignore aria-label on <p>; the cards use a visually hidden prefix instead.
-        Assert.AreEqual(2, page.Split("<span class=\"visually-hidden\">Game-time weather:</span>").Length - 1);
-        Assert.IsFalse(page.Contains("aria-label=\"Game-time weather\""));
+        StringAssert.Contains(home, "Model.WeatherLines(game.Id)");
+        StringAssert.Contains(parking, "WeatherDisplay.Lines(spot.Weather)");
+        foreach (var page in new[] { home, parking })
+        {
+            Assert.IsFalse(page.Contains("Weather updates are available on parking listings"));
+            // Screen readers ignore aria-label on <p>; the cards use a visually hidden prefix instead.
+            Assert.AreEqual(1, page.Split("<span class=\"visually-hidden\">Game-time weather:</span>").Length - 1);
+            Assert.IsFalse(page.Contains("aria-label=\"Game-time weather\""));
+        }
     }
 }

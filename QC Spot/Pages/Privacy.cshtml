@@ -1,8 +1,96 @@
 ﻿@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="row justify-content-center">
+    <article class="col-12 col-lg-9 form-panel p-4 p-md-5 mb-4" aria-labelledby="privacy-heading">
+        <p class="eyebrow mb-2">Privacy</p>
+        <h1 id="privacy-heading" class="display-6 fw-bold">How QC Spot handles your information</h1>
+        <p class="text-secondary">Last updated November 28, 2026. QC Spot is a University of Cincinnati IS 7024 student project. This page explains, in plain language, what the site collects and why.</p>
+
+        <section class="mt-4" aria-labelledby="collect-heading">
+            <h2 id="collect-heading" class="h4 section-heading">What we collect</h2>
+            <p>We only ask for what is needed to list, reserve, cancel, or rate a parking spot. There are no accounts or passwords.</p>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <caption class="visually-hidden">Information QC Spot collects and why</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">When you…</th>
+                            <th scope="col">We collect</th>
+                            <th scope="col">Why</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">List a spot</th>
+                            <td>Your name, street address, the matched address and map coordinates we look up for it, number of spaces, price, and game</td>
+                            <td>To show fans where the spot is, how far it is from Fountain Square, and to keep spots inside the Cincinnati area</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Reserve a spot</th>
+                            <td>Your name, email address, and license plate</td>
+                            <td>So the host knows which car to expect, and so only you can cancel the reservation</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Cancel a reservation</th>
+                            <td>Your confirmation ID and booking email (checked, not stored again)</td>
+                            <td>To confirm the reservation is yours</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Rate a spot</th>
+                            <td>A 1–5 star rating linked to your reservation</td>
+                            <td>To show an average rating on the spot</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="mt-4" aria-labelledby="public-heading">
+            <h2 id="public-heading" class="h4 section-heading">What other people can see</h2>
+            <p>The Find parking page and our public <a href="/OpenSpots">open spots JSON feed</a> show a listing's street address, price, open spaces, distance, game, weather, and average rating. <strong>We never show names, email addresses, or license plates</strong> on the site or in the feed.</p>
+        </section>
+
+        <section class="mt-4" aria-labelledby="services-heading">
+            <h2 id="services-heading" class="h4 section-heading">Outside services we use</h2>
+            <ul>
+                <li><strong>US Census Bureau Geocoder</strong>: receives the street address you enter when listing a spot, to find its location. Nothing else is sent.</li>
+                <li><strong>MLB Stats API and ESPN</strong>: home game schedules. No personal information is sent.</li>
+                <li><strong>National Weather Service (weather.gov)</strong>: game-time forecasts for Cincinnati. No personal information is sent.</li>
+                <li><strong>Metro Biz Advisor</strong>: neighborhood safety and growth scores from a fellow IS 7024 student group. No personal information is sent.</li>
+                <li><strong>Microsoft Azure</strong>: hosts the site and stores QC Spot's data in an Azure SQL database.</li>
+            </ul>
+        </section>
+
+        <section class="mt-4" aria-labelledby="cookies-heading">
+            <h2 id="cookies-heading" class="h4 section-heading">Cookies</h2>
+            <p>QC Spot uses two small cookies that the site needs to work:</p>
+            <ul>
+                <li>A security cookie that protects forms from being submitted by other websites (anti-forgery).</li>
+                <li>A short-lived cookie that carries one-time messages such as "Your parking reservation has been canceled." to the next page.</li>
+            </ul>
+            <p>We do not use analytics, advertising, or tracking cookies.</p>
+        </section>
+
+        <section class="mt-4" aria-labelledby="retention-heading">
+            <h2 id="retention-heading" class="h4 section-heading">How long we keep it and how to remove it</h2>
+            <p>Listings, reservations, and ratings stay in the database until the QC Spot team removes them; nothing is deleted automatically yet. Data is not sold or shared with anyone else. To ask for your information to be corrected or removed, open an issue on the <a href="https://github.com/AmanuelMalede1/QC-Spot_2026/issues">QC Spot GitHub repository</a> with your confirmation ID (do not post your email or license plate there) and the team will follow up.</p>
+            <p class="mb-0">Because this is a class project, please do not enter real payment details or sensitive information anywhere on the site.</p>
+        </section>
+
+        <section class="mt-4" aria-labelledby="photo-credits">
+            <h2 id="photo-credits" class="h4 section-heading">Photo credits</h2>
+            <p>Photos come from Wikimedia Commons and are used under their free licenses. They were resized for the web.</p>
+            <ul class="mb-0">
+                <li>Cincinnati skyline and Roebling Bridge (Home): <a href="https://commons.wikimedia.org/wiki/File:Cincinnati_Skyline_and_Roebling_Bridge_from_Riverfront_Commons,_Covington,_KY_-_51400457956.jpg">w_lemay</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></li>
+                <li>Elm Street, Over-the-Rhine (Home): <a href="https://commons.wikimedia.org/wiki/File:Elm_Street,_Over-the-Rhine,_Cincinnati,_OH_(47250656332).jpg">Warren LeMay</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li>
+                <li>Great American Ball Park (Find parking): <a href="https://commons.wikimedia.org/wiki/File:GABP_Cincinatti_Reds_2023vsMilwaukee.jpg">Davidellias</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li>
+                <li>Roebling Suspension Bridge (Cancel): <a href="https://commons.wikimedia.org/wiki/File:John_A_Roebling_Suspension_Bridge_Cincinnati_September_2026.jpg">King of Hearts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li>
+                <li>Reds game at Great American Ball Park (Rate): <a href="https://commons.wikimedia.org/wiki/File:Cincinnati_Reds_game_at_Great_American_Ball_Park_2023.jpg">Bpluke01</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li>
+            </ul>
+        </section>
+    </article>
+</div>

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Primitives;
 using QC_Spot.Models;
 using QC_Spot.Pages;
 using QC_Spot.Services;
@@ -43,17 +42,18 @@ public sealed class TeamFilterPageTests
     }
 
     [TestMethod]
-    public void HomePageFiltersSelectedTeamAndKeepsUpcomingGamesUnfiltered()
+    public void ParkingPageFiltersSelectedTeamAndHomeKeepsUpcomingGamesUnfiltered()
     {
-        var model = CreatePageWithOneSpotPerTeam();
+        var (model, home) = CreatePagesWithOneSpotPerTeam();
         model.TeamQuery = "Reds";
 
         model.OnGet();
+        home.OnGet();
 
         Assert.AreEqual(Team.Reds, model.SelectedTeam);
         Assert.IsTrue(model.OpenSpots.Count > 0);
         Assert.IsTrue(model.OpenSpots.All(spot => spot.Game.Team == Team.Reds));
-        Assert.AreEqual(3, model.UpcomingGames.Count);
+        Assert.AreEqual(3, home.UpcomingGames.Count);
     }
 
     [TestMethod]
@@ -64,7 +64,7 @@ public sealed class TeamFilterPageTests
     [DataRow("fccincinnati", Team.FcCincinnati)]
     public void ParseTeamAcceptsTeamNamesFromTheUrl(string value, Team expected)
     {
-        Assert.AreEqual(expected, IndexModel.ParseTeam(value));
+        Assert.AreEqual(expected, ParkingModel.ParseTeam(value));
     }
 
     [TestMethod]
@@ -75,13 +75,13 @@ public sealed class TeamFilterPageTests
     [DataRow(null)]
     public void ParseTeamRejectsUnknownOrNumericValues(string? value)
     {
-        Assert.IsNull(IndexModel.ParseTeam(value));
+        Assert.IsNull(ParkingModel.ParseTeam(value));
     }
 
     [TestMethod]
     public void UnknownTeamInUrlFallsBackToAllTeamsAndIsCleanedUp()
     {
-        var model = CreatePageWithOneSpotPerTeam();
+        var (model, _) = CreatePagesWithOneSpotPerTeam();
         model.TeamQuery = "Lakers";
 
         model.OnGet();
@@ -99,9 +99,9 @@ public sealed class TeamFilterPageTests
         var bengalsGame = catalog.GetGames().Single(game => game.Team == Team.Bengals);
         marketplace.TryCreateListing("Bengals", "Bengals St", 1, .2m, bengalsGame.Id, 20m, out _);
 
-        var redsPage = new IndexModel(marketplace, new FakeAddressGeocoder()) { TeamQuery = "Reds" };
+        var redsPage = new ParkingModel(marketplace) { TeamQuery = "Reds" };
         redsPage.OnGet();
-        var emptyPage = new IndexModel(CreateMarketplace().Marketplace, new FakeAddressGeocoder());
+        var emptyPage = new ParkingModel(CreateMarketplace().Marketplace);
         emptyPage.OnGet();
 
         Assert.AreEqual(0, redsPage.OpenSpots.Count);
@@ -111,50 +111,34 @@ public sealed class TeamFilterPageTests
     }
 
     [TestMethod]
-    [DataRow("reds", "Reds")]
-    [DataRow("Lakers", null)]
-    [DataRow(null, null)]
-    public async Task ListingRedirectKeepsTeamFilterAndSort(string? postedTeam, string? expectedTeam)
+    [DataRow("?team=reds", "reds")]
+    [DataRow("?team=Lakers&sort=price-asc", "Lakers")]
+    public void OldFilteredHomeLinksKeepTheTeamOnTheWayToFindParking(string query, string expectedTeam)
     {
-        var (catalog, marketplace) = CreateMarketplace();
-        var values = new Dictionary<string, StringValues>
-        {
-            ["Listing.HomeownerName"] = "Host",
-            ["Listing.Address"] = "123 Main St",
-            ["Listing.TotalSpaces"] = "1",
-            ["Listing.WalkingDistance"] = "0.5",
-            ["Listing.GameId"] = catalog.GetGames()[0].Id.ToString(),
-            ["Listing.PricePerSpot"] = "20",
-            ["sort"] = IndexModel.PriceLowToHighSort
-        };
-        if (postedTeam is not null) values["team"] = postedTeam;
-        var model = IndexCancellationTests.CreatePageModel(marketplace, values);
-        // [BindProperty] values are bound by the page pipeline, so set them as it would.
-        model.Sort = IndexModel.PriceLowToHighSort;
-        model.TeamQuery = postedTeam;
+        var (_, home) = CreatePagesWithOneSpotPerTeam();
+        PageModelTestContext.AttachGet(home, query);
 
-        var result = await model.OnPostListAsync() as RedirectToPageResult;
+        var result = home.OnGet() as RedirectToPageResult;
 
         Assert.IsNotNull(result);
-        Assert.AreEqual(IndexModel.PriceLowToHighSort, result.RouteValues?["sort"]);
+        Assert.AreEqual("/Parking", result.PageName);
         Assert.AreEqual(expectedTeam, result.RouteValues?["team"]);
     }
 
     [TestMethod]
-    public void GameCardCountsIgnoreTheTeamFilter()
+    public void HomeGameCardsCountEveryTeamsOpenSpots()
     {
-        var model = CreatePageWithOneSpotPerTeam();
-        model.TeamQuery = "Reds";
+        var (_, home) = CreatePagesWithOneSpotPerTeam();
 
-        model.OnGet();
+        home.OnGet();
 
-        Assert.IsTrue(model.UpcomingGames.All(game => model.OpenCount(game.Id) == 1));
+        Assert.IsTrue(home.UpcomingGames.All(game => home.OpenCount(game.Id) == 1));
     }
 
     [TestMethod]
     public void TeamOptionsAreBuiltFromTheTeamEnum()
     {
-        var model = new IndexModel(CreateMarketplace().Marketplace, new FakeAddressGeocoder());
+        var model = new ParkingModel(CreateMarketplace().Marketplace);
 
         Assert.AreEqual(Enum.GetValues<Team>().Length, model.TeamOptions.Count);
         var fcCincinnati = model.TeamOptions.Single(option => option.Value == nameof(Team.FcCincinnati));
@@ -162,9 +146,9 @@ public sealed class TeamFilterPageTests
     }
 
     [TestMethod]
-    public void FilteredHomePageLoadsWithinThreeSeconds()
+    public void FilteredParkingPageLoadsWithinThreeSeconds()
     {
-        var model = CreatePageWithOneSpotPerTeam();
+        var (model, _) = CreatePagesWithOneSpotPerTeam();
         model.TeamQuery = "Reds";
         var stopwatch = Stopwatch.StartNew();
 
@@ -181,13 +165,13 @@ public sealed class TeamFilterPageTests
         return (catalog, new QcSpotMarketplace(store, catalog, NullLogger<QcSpotMarketplace>.Instance));
     }
 
-    private static IndexModel CreatePageWithOneSpotPerTeam()
+    private static (ParkingModel Parking, IndexModel Home) CreatePagesWithOneSpotPerTeam()
     {
         var (catalog, marketplace) = CreateMarketplace();
         foreach (var game in catalog.GetGames())
         {
             marketplace.TryCreateListing(game.DisplayTeam, $"{game.DisplayTeam} St", 1, .2m, game.Id, 20m, out _);
         }
-        return new IndexModel(marketplace, new FakeAddressGeocoder());
+        return (new ParkingModel(marketplace), new IndexModel(marketplace, new FakeAddressGeocoder()));
     }
 }

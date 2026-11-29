@@ -4,27 +4,40 @@ namespace QC_Spot.Tests.Integration;
 public sealed class ResponsivePageTests
 {
     [TestMethod]
-    public void HomePageRetainsResponsiveAndAccessibleMarkup()
+    [DataRow("Index.cshtml")]
+    [DataRow("Parking.cshtml")]
+    [DataRow("Cancel.cshtml")]
+    [DataRow("Rate.cshtml")]
+    [DataRow("Privacy.cshtml")]
+    public void EveryPageRetainsResponsiveAndAccessibleMarkup(string pageName)
     {
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
-        var styles = File.ReadAllText(Path.Combine(root, "wwwroot", "css", "site.css"));
+        var page = ReadPage(pageName);
+        var styles = File.ReadAllText(Path.Combine(Root, "wwwroot", "css", "site.css"));
 
         StringAssert.Contains(page, "aria-labelledby");
-        StringAssert.Contains(page, "visually-hidden");
+        StringAssert.Contains(page, "col-12");
         StringAssert.Contains(styles, "@media (max-width: 575.98px)");
+    }
+
+    [TestMethod]
+    public void ParkingCardsKeepVisuallyHiddenLabels()
+    {
+        StringAssert.Contains(ReadPage("Parking.cshtml"), "visually-hidden");
     }
 
     [TestMethod]
     public void FilterAndSortFormIsAnAccessibleSearchLandmark()
     {
         // Markup-only check: the behavior (filtering, empty message) is tested in TeamFilterPageTests.
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        var page = ReadPage("Parking.cshtml");
 
         StringAssert.Contains(page, "role=\"search\"");
         StringAssert.Contains(page, "<label for=\"team\"");
         StringAssert.Contains(page, "asp-items=\"Model.TeamOptions\"");
         StringAssert.Contains(page, "role=\"status\">@Model.EmptySpotsMessage");
     }
+
+    private static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
+
+    private static string ReadPage(string name) => File.ReadAllText(Path.Combine(Root, "Pages", name));
 }

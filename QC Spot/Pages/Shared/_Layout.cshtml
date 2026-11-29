@@ -3,43 +3,77 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - QC_Spot</title>
+    <meta name="description" content="QC Spot connects Cincinnati fans with driveway and yard parking near Bengals, Reds, and FC Cincinnati home games." />
+    <title>@ViewData["Title"] - QC Spot</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/QC_Spot.styles.css" asp-append-version="true" />
 </head>
 <body>
+    @{
+        var currentPage = ViewContext.RouteData.Values["page"] as string;
+    }
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-md navbar-dark site-nav" aria-label="Main">
             <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">QC_Spot</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-page="/Index">
+                    <img src="~/Images/logo_QC-Spot.png" alt="" width="40" height="40" class="brand-logo" />
+                    <span>QC Spot</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-nav-links" aria-controls="site-nav-links"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
+                <div class="collapse navbar-collapse" id="site-nav-links">
+                    <ul class="navbar-nav ms-auto">
+                        @foreach (var link in SiteNavigation.Links)
+                        {
+                            var isCurrent = SiteNavigation.IsCurrent(link, currentPage);
+                            <li class="nav-item">
+                                <a class="nav-link@(isCurrent ? " active" : "")" asp-page="@link.Page" aria-current="@(isCurrent ? "page" : null)">@link.Title</a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - QC_Spot - <a asp-area="" asp-page="/Privacy">Privacy</a>
+    <main id="main-content" tabindex="-1">
+        @await RenderSectionAsync("Hero", required: false)
+        <div class="container py-4">
+            <partial name="_StatusMessage" />
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container py-4">
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <p class="footer-brand mb-1">QC Spot</p>
+                    <p class="mb-0">Game-day driveway parking near Cincinnati's stadiums. An IS 7024 student project at the University of Cincinnati.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="footer-heading mb-1">Site</p>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var link in SiteNavigation.Links)
+                        {
+                            <li><a asp-page="@link.Page">@link.Title</a></li>
+                        }
+                    </ul>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="footer-heading mb-1">For developers</p>
+                    <ul class="list-unstyled mb-0">
+                        <li><a href="/OpenSpots">Open spots JSON</a></li>
+                        <li><a href="/neighborhood-insights.json">Neighborhood insights JSON</a></li>
+                    </ul>
+                </div>
+            </div>
+            <p class="small mt-3 mb-0">&copy; 2026 QC Spot · <a asp-page="/Privacy">Privacy</a> · <a href="/Privacy#photo-credits">Photo credits</a></p>
         </div>
     </footer>
 

@@ -1,0 +1,162 @@
+@page
+@model ParkingModel
+@using QC_Spot.Models
+@using QC_Spot.Services
+@{
+    ViewData["Title"] = "Find parking";
+}
+
+@section Hero {
+    <section class="page-banner" aria-labelledby="page-heading">
+        <div class="container py-4 py-md-5">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-lg-6">
+                    <p class="eyebrow mb-2">Find parking</p>
+                    <h1 id="page-heading" class="display-6 fw-bold">Open driveway and yard spots</h1>
+                    <p class="lead text-secondary mb-0">Compare price, distance, weather, and ratings, then reserve a spot before you leave home. Neighborhood insights below help you choose the area.</p>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <img class="page-banner-image" src="~/Images/parking-ballpark.jpg" width="960" height="720" loading="lazy" alt="Looking across the field at Great American Ball Park toward downtown Cincinnati" />
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.ConfirmedReservation is not null)
+{
+    <div class="alert alert-info" role="status">
+        <p class="mb-1">Save your reservation confirmation ID: <code>@Model.ConfirmedReservation.Id</code></p>
+        <p class="mb-0">Plans changed? <a asp-page="/Cancel">Cancel this reservation</a>. After the game, <a asp-page="/Rate">rate your spot</a>.</p>
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<section class="mb-5" aria-labelledby="spots-heading">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
+        <h2 id="spots-heading" class="h3 section-heading mb-0">Available parking</h2>
+        @* One GET form for both choices, so filtering never resets the sort and sorting never resets the filter. *@
+        <form method="get" role="search" aria-label="Filter and sort parking" class="d-flex flex-column flex-sm-row align-items-sm-end gap-2">
+            <div>
+                <label for="team" class="form-label mb-1">Team</label>
+                <select asp-for="TeamQuery" asp-items="Model.TeamOptions" id="team" name="team" class="form-select">
+                    <option value="">All teams</option>
+                </select>
+            </div>
+            <div>
+                <label for="sort" class="form-label mb-1">Sort by</label>
+                <select asp-for="Sort" id="sort" name="sort" class="form-select">
+                    <option value="@ParkingModel.ClosestSort">Closest first</option>
+                    <option value="@ParkingModel.PriceLowToHighSort">Price low to high</option>
+                    <option value="@ParkingModel.PriceHighToLowSort">Price high to low</option>
+                </select>
+            </div>
+            <button class="btn btn-outline-primary" type="submit">Apply</button>
+        </form>
+    </div>
+    @if (Model.OpenSpots.Count == 0)
+    {
+        <div class="alert alert-info" role="status">@Model.EmptySpotsMessage</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var spot in Model.OpenSpots)
+            {
+                <div class="col-12 col-lg-6">
+                    <article class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <h3 class="h5 mb-1">@spot.Address</h3>
+                                    <p class="text-secondary mb-2">@spot.Game.DisplayTeam vs. @spot.Game.Opponent · @ScheduleTime.FormatEasternDate(spot.Game.Start)</p>
+                                </div>
+                                <strong class="price">$@spot.PricePerSpot.ToString("0.00")</strong>
+                            </div>
+                            <p class="mb-2">@spot.WalkingDistance.ToString("0.0") miles from @spot.DistanceFrom · @spot.AvailableSpaces available</p>
+                            <p class="small mb-1 weather">
+                                <span class="visually-hidden">Game-time weather:</span>
+                                @foreach (var line in WeatherDisplay.Lines(spot.Weather))
+                                {
+                                    <span class="d-block">@line</span>
+                                }
+                            </p>
+                            <p class="small mb-3">
+                                <span>@(spot.AverageRating is double average ? $"Rating: {average:0.0}/5 stars ({spot.RatingCount})" : "Not rated yet")</span>
+                            </p>
+                            <form method="post" asp-page-handler="Reserve" class="border-top pt-3">
+                                <input type="hidden" asp-for="Reservation.ListingId" value="@spot.Id" />
+                                <input type="hidden" name="sort" value="@Model.Sort" />
+                                <input type="hidden" name="team" value="@Model.TeamQuery" />
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.FanName">Your name</label><input class="form-control" asp-for="Reservation.FanName" placeholder="Your name" autocomplete="name" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.Email">Email</label><input class="form-control" asp-for="Reservation.Email" placeholder="Email" type="email" autocomplete="email" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" asp-for="Reservation.LicensePlate">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" placeholder="License plate" /></div>
+                                </div>
+                                <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
+                                <button class="btn btn-primary" type="submit">Reserve one spot</button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section class="mb-4" aria-labelledby="neighborhood-insights-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 id="neighborhood-insights-heading" class="h3 section-heading mb-1">Neighborhood insights</h2>
+            <p class="text-secondary mb-0">Metro Biz Advisor safety and growth signals.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" href="/neighborhood-insights.json">JSON</a>
+    </div>
+    @if (!Model.NeighborhoodInsights.HasSnapshot)
+    {
+        <div class="alert alert-info" role="status">Neighborhood insights are unavailable right now.</div>
+    }
+    else if (Model.NeighborhoodInsights.Items.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No neighborhood insights are available yet.</div>
+    }
+    else
+    {
+        @if (Model.NeighborhoodInsights.IsStale)
+        {
+            <div class="alert alert-warning" role="status">Last updated @Model.NeighborhoodInsightsUpdatedAtEastern</div>
+        }
+        <div class="table-responsive form-panel p-2">
+            <table class="table table-striped align-middle mb-0">
+                <caption class="visually-hidden">Neighborhood safety, growth, and overall scores from Metro Biz Advisor</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Neighborhood</th>
+                        <th scope="col">Business type</th>
+                        <th scope="col">Safety</th>
+                        <th scope="col">Growth</th>
+                        <th scope="col">Overall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var insight in Model.NeighborhoodInsights.Items)
+                    {
+                        <tr>
+                            <th scope="row">@insight.Neighborhood</th>
+                            <td>@insight.BusinessType</td>
+                            <td>@insight.SafetyScore.ToString("0.0")</td>
+                            <td>@insight.GrowthScore.ToString("0.0")</td>
+                            <td>@insight.OverallScore.ToString("0.0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-secondary mt-2 mb-0">Source: Metro Biz Advisor · Data as of @Model.NeighborhoodInsightsUpdatedAtEastern</p>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

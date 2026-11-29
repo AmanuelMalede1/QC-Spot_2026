@@ -209,10 +209,10 @@ public sealed class NeighborhoodInsightsContractCoverageTests
     }
 
     [TestMethod]
-    public void T007_HomePageContainsAccessibleResponsiveNeighborhoodTable()
+    public void T007_ParkingPageContainsAccessibleResponsiveNeighborhoodTable()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        var page = File.ReadAllText(Path.Combine(root, "Pages", "Parking.cshtml"));
 
         StringAssert.Contains(page, "neighborhood-insights-heading");
         StringAssert.Contains(page, "table-responsive");
@@ -221,10 +221,10 @@ public sealed class NeighborhoodInsightsContractCoverageTests
     }
 
     [TestMethod]
-    public void T020_HomePageExposesLocalJsonProjectionAndNoProviderEndpoint()
+    public void T020_ParkingPageExposesLocalJsonProjectionAndNoProviderEndpoint()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
-        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+        var page = File.ReadAllText(Path.Combine(root, "Pages", "Parking.cshtml"));
         var program = File.ReadAllText(Path.Combine(root, "Program.cs"));
 
         StringAssert.Contains(page, "/neighborhood-insights.json");
