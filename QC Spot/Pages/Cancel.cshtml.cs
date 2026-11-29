@@ -9,8 +9,13 @@ public class CancelModel(IQcSpotMarketplace marketplace) : PageModel
 {
     public CancellationInput Cancellation { get; set; } = new();
 
-    public void OnGet()
+    // The Cancel link on a reservation confirmation passes the confirmation ID, so the form starts filled in.
+    public void OnGet(Guid? id = null)
     {
+        if (id is Guid reservationId)
+        {
+            Cancellation.ReservationId = reservationId;
+        }
     }
 
     public async Task<IActionResult> OnPostAsync()
