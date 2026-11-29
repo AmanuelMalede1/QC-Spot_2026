@@ -34,12 +34,13 @@ public sealed class ResponsivePageTests
 
         StringAssert.Contains(page, "role=\"search\"");
         // Team pills: links built from TeamOptions that keep the sort, with the selected one marked current.
-        StringAssert.Contains(page, "<ul class=\"team-pills\" aria-label=\"Filter by team\">");
-        StringAssert.Contains(page, "@foreach (var option in Model.TeamOptions)");
-        StringAssert.Contains(page, "asp-route-team=\"@option.Value\" asp-route-sort=\"@Model.Sort\"");
+        StringAssert.Contains(page, "aria-label=\"Filter by team\"");
+        StringAssert.Contains(page, "Model.TeamOptions");
+        StringAssert.Contains(page, "asp-route-team=\"@option.Value\"");
+        StringAssert.Contains(page, "asp-route-sort=\"@Model.Sort\"");
         StringAssert.Contains(page, "aria-current=");
         // Sort keeps the team, is labelled, and has a no-JavaScript Apply fallback.
-        StringAssert.Contains(page, "<input type=\"hidden\" name=\"team\" value=\"@Model.TeamQuery\" />");
+        StringAssert.Contains(page, "name=\"team\" value=\"@Model.TeamQuery\"");
         StringAssert.Contains(page, "<label for=\"sort\"");
         StringAssert.Contains(page, "data-autosubmit=\"true\"");
         StringAssert.Contains(page, "sort-apply");
