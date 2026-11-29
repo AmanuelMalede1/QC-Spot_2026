@@ -9,8 +9,13 @@ public class RateModel(IQcSpotMarketplace marketplace) : PageModel
 {
     public RatingInput Rating { get; set; } = new();
 
-    public void OnGet()
+    // The Rate link on a reservation confirmation passes the confirmation ID, so the form starts filled in.
+    public void OnGet(Guid? id = null)
     {
+        if (id is Guid reservationId)
+        {
+            Rating.ReservationId = reservationId;
+        }
     }
 
     public async Task<IActionResult> OnPostAsync()
@@ -19,7 +24,7 @@ public class RateModel(IQcSpotMarketplace marketplace) : PageModel
         var bound = await TryUpdateModelAsync(Rating, "Rating");
         var valid = TryValidateModel(Rating, "Rating");
         string? error = null;
-        if (!bound || !valid ||!marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
+        if (!bound || !valid || !marketplace.TryRate(Rating.ReservationId, Rating.Stars, out error))
         {
             if (!string.IsNullOrWhiteSpace(error)) ModelState.AddModelError(string.Empty, error);
             return Page();
