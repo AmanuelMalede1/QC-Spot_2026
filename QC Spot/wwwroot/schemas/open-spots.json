@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "/schemas/open-spots.json",
+  "title": "QC Spot open parking spots feed",
+  "description": "Response of GET /open-spots.json: every open driveway or yard parking spot for upcoming Cincinnati home games, closest first. Property names are camelCase.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spots"],
+  "properties": {
+    "spots": {
+      "description": "Open spots, sorted by walking distance (closest first). Empty when nothing is listed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "address", "availableSpaces", "walkingDistance", "walkingDistanceUnit", "distanceFrom", "pricePerSpot", "game", "weather", "averageRating", "ratingCount"],
+        "properties": {
+          "id": { "description": "Listing ID. Fans reserve a spot by this ID.", "type": "string", "format": "uuid" },
+          "address": { "description": "Street address of the driveway or yard as the homeowner entered it.", "type": "string" },
+          "availableSpaces": { "description": "Spaces still open for this game.", "type": "integer", "minimum": 0 },
+          "walkingDistance": { "description": "Straight-line distance in walkingDistanceUnit, measured from distanceFrom.", "type": "number", "minimum": 0 },
+          "walkingDistanceUnit": { "description": "Unit for walkingDistance. Currently always \"miles\".", "type": "string" },
+          "distanceFrom": { "description": "What walkingDistance is measured from: \"Fountain Square\" for geocoded listings, or the stadium name for older listings.", "type": "string" },
+          "pricePerSpot": { "description": "Price in US dollars for one space.", "type": "number", "minimum": 0 },
+          "game": {
+            "description": "The home game this spot is listed for.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "team", "opponent", "start", "stadium", "isActive", "source", "sourceGameId", "lastUpdated", "isStale", "isTimeTbd", "isCompleted", "displayTeam"],
+            "properties": {
+              "id": { "description": "Game ID.", "type": "string", "format": "uuid" },
+              "team": { "description": "Home team as a number: 0 = Bengals, 1 = Reds, 2 = FC Cincinnati. displayTeam has the readable name.", "type": "integer", "enum": [0, 1, 2] },
+              "opponent": { "description": "Visiting team.", "type": "string" },
+              "start": { "description": "Kickoff or first pitch (ISO 8601 with offset). When isTimeTbd is true only the date is meaningful.", "type": "string", "format": "date-time" },
+              "stadium": { "description": "Stadium name, for example \"Paycor Stadium\".", "type": "string" },
+              "isActive": { "description": "False when the game has been removed from the schedule.", "type": "boolean" },
+              "source": { "description": "Schedule source, for example \"espn-bengals\" or \"mlb-reds\".", "type": "string" },
+              "sourceGameId": { "description": "The game's ID in its schedule source.", "type": "string" },
+              "lastUpdated": { "description": "When the schedule entry was last refreshed (ISO 8601).", "type": "string", "format": "date-time" },
+              "isStale": { "description": "True when the schedule could not be refreshed recently.", "type": "boolean" },
+              "isTimeTbd": { "description": "True when the kickoff time has not been announced yet.", "type": "boolean" },
+              "isCompleted": { "description": "True once the start time has passed. Open spots are only listed for games that are not completed.", "type": "boolean" },
+              "displayTeam": { "description": "Readable home team name: \"Bengals\", \"Reds\", or \"FC Cincinnati\".", "type": "string" }
+            }
+          },
+          "weather": {
+            "description": "Game-time forecast from the National Weather Service, or null when the game is beyond the forecast range (about 6 days).",
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["homeGameId", "summary", "temperature", "temperatureUnit", "shortForecast", "precipitation", "precipitationGuidance", "forecastAsOfUtc", "isRetained", "isUnavailable", "isAvailable"],
+            "properties": {
+              "homeGameId": { "description": "Game this forecast is for.", "type": "string", "format": "uuid" },
+              "summary": { "description": "One-line summary shown on the site.", "type": ["string", "null"] },
+              "temperature": { "description": "Temperature at game time in temperatureUnit.", "type": ["integer", "null"] },
+              "temperatureUnit": { "description": "\"F\" for Fahrenheit.", "type": ["string", "null"] },
+              "shortForecast": { "description": "Short description, for example \"Light Rain\".", "type": ["string", "null"] },
+              "precipitation": { "description": "Chance of precipitation as text, for example \"90%\".", "type": ["string", "null"] },
+              "precipitationGuidance": { "description": "Advice shown to fans, for example \"Bring rain gear for the game\".", "type": ["string", "null"] },
+              "forecastAsOfUtc": { "description": "When this forecast was retrieved (ISO 8601), or null.", "type": ["string", "null"], "format": "date-time" },
+              "isRetained": { "description": "True when the last good forecast is being shown because a refresh failed.", "type": "boolean" },
+              "isUnavailable": { "description": "True when no forecast could be retrieved for this game.", "type": "boolean" },
+              "isAvailable": { "description": "True when there is forecast content to show.", "type": "boolean" }
+            }
+          },
+          "averageRating": { "description": "Average fan rating from 1 to 5, or null when the spot has no ratings.", "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+          "ratingCount": { "description": "Number of ratings.", "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
