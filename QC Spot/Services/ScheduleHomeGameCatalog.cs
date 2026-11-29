@@ -67,6 +67,7 @@ public sealed class ScheduleHomeGameCatalog(
                 game.Start = snapshot.Start;
                 game.Stadium = snapshot.Stadium;
                 game.IsActive = snapshot.IsActive;
+                game.IsTimeTbd = snapshot.IsTimeTbd;
                 game.LastUpdated = snapshot.LastUpdated;
                 game.IsStale = clock.GetUtcNow() - snapshot.LastUpdated > TimeSpan.FromHours(24);
             }
@@ -163,6 +164,7 @@ public sealed class ScheduleHomeGameCatalog(
                 game.Start = item.Start.ToUniversalTime();
                 game.Stadium = item.Stadium;
                 game.IsActive = item.IsHome && !item.IsCanceled;
+                game.IsTimeTbd = item.IsTimeTbd;
                 game.LastUpdated = now;
                 game.IsStale = false;
             }
@@ -181,7 +183,7 @@ public sealed class ScheduleHomeGameCatalog(
                     row = new ScheduleSnapshot { Id = HomeGameIdentity.Create(item.Provider, item.SourceGameId), Source = item.Provider, SourceGameId = item.SourceGameId };
                     db.ScheduleSnapshots.Add(row);
                 }
-                row.Team = item.Team; row.Opponent = item.Opponent; row.Start = item.Start.ToUniversalTime(); row.Stadium = item.Stadium; row.IsHome = item.IsHome; row.IsCanceled = item.IsCanceled; row.IsActive = item.IsHome && !item.IsCanceled; row.LastUpdated = now;
+                row.Team = item.Team; row.Opponent = item.Opponent; row.Start = item.Start.ToUniversalTime(); row.Stadium = item.Stadium; row.IsHome = item.IsHome; row.IsCanceled = item.IsCanceled; row.IsTimeTbd = item.IsTimeTbd; row.IsActive = item.IsHome && !item.IsCanceled; row.LastUpdated = now;
             }
             foreach (var row in existing.Where(row => !incomingIds.Contains(row.Id))) row.IsActive = false;
             var state = await db.ProviderRefreshStates.SingleOrDefaultAsync(item => item.Provider == provider, cancellationToken) ?? new ProviderRefreshState { Provider = provider };

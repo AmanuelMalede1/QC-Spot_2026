@@ -276,6 +276,9 @@ namespace QC_Spot.Data.Migrations
                     b.Property<bool>("IsHome")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsTimeTbd")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset>("LastUpdated")
                         .HasColumnType("datetimeoffset");
 

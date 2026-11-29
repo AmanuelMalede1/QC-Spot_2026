@@ -37,7 +37,8 @@ public sealed class WeatherForecastCatalog(
     public WeatherForecast? GetForecast(Guid gameId)
     {
         var game = games.GetGames().FirstOrDefault(item => item.Id == gameId);
-        if (game is null || !game.IsActive || game.IsCompleted)
+        // No kickoff time yet means no hour to forecast; the page shows "Forecast available closer to game day".
+        if (game is null || !game.IsActive || game.IsCompleted || game.IsTimeTbd)
             return null;
 
         var now = clock.GetUtcNow();
@@ -138,7 +139,7 @@ public sealed class WeatherForecastCatalog(
 
         // Save a row per active upcoming game so the forecast survives a restart.
         var rows = games.GetGames()
-            .Where(game => game.IsActive && !game.IsCompleted)
+            .Where(game => game.IsActive && !game.IsCompleted && !game.IsTimeTbd)
             .Select(game => (game, period: WeatherForecastMatcher.Match(refreshed, game.Start)))
             .Where(item => item.period is not null)
             .ToDictionary(item => item.game.Id, item => new GameWeatherSnapshot

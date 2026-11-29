@@ -53,5 +53,45 @@ public sealed class ScheduleFeedClientTests
 
         Assert.AreEqual(1, games.Count);
         Assert.AreEqual("Cleveland Browns", games[0].Opponent);
+        Assert.IsFalse(games[0].IsTimeTbd, "A game without timeValid is treated as having a real time.");
+    }
+
+    [TestMethod]
+    public async Task EspnParserMarksGamesWithoutAnnouncedKickoffAsTimeTbd()
+    {
+        // Shape of the real Jan 10 Browns game: a 05:00 UTC placeholder (midnight ET) and "timeValid": false.
+        const string json = "{\"events\":[" +
+            "{\"id\":\"401873170\",\"date\":\"2027-01-10T05:00Z\",\"competitions\":[{\"timeValid\":false,\"competitors\":[{\"homeAway\":\"home\",\"team\":{\"displayName\":\"Cincinnati Bengals\"}},{\"homeAway\":\"away\",\"team\":{\"displayName\":\"Cleveland Browns\"}}],\"venue\":{\"fullName\":\"Paycor Stadium\"}}]}," +
+            "{\"id\":\"401873156\",\"date\":\"2027-01-01T01:15Z\",\"competitions\":[{\"timeValid\":true,\"competitors\":[{\"homeAway\":\"home\",\"team\":{\"displayName\":\"Cincinnati Bengals\"}},{\"homeAway\":\"away\",\"team\":{\"displayName\":\"Baltimore Ravens\"}}],\"venue\":{\"fullName\":\"Paycor Stadium\"}}]}]}";
+        using var client = new HttpClient(new StubHttpMessageHandler(json)) { BaseAddress = new Uri("https://example.test") };
+        var parser = new EspnScheduleClient(client, ScheduleProviders.Bengals, Team.Bengals, NullLogger<EspnScheduleClient>.Instance);
+
+        var games = await parser.GetGamesAsync(DateTimeOffset.UtcNow, CancellationToken.None);
+
+        Assert.IsTrue(games.Single(game => game.Opponent == "Cleveland Browns").IsTimeTbd);
+        Assert.IsFalse(games.Single(game => game.Opponent == "Baltimore Ravens").IsTimeTbd);
+    }
+
+    [TestMethod]
+    public async Task RedsParserMarksStartTimeTbdGames()
+    {
+        const string json = "{\"dates\":[{\"games\":[" +
+            "{\"gamePk\":\"7\",\"gameDate\":\"2027-04-04T04:33:00Z\",\"status\":{\"startTimeTBD\":true},\"venue\":{\"name\":\"Great American Ball Park\"},\"teams\":{\"home\":{\"team\":{\"name\":\"Cincinnati Reds\"}},\"away\":{\"team\":{\"name\":\"Chicago Cubs\"}}}}]}]}";
+        using var client = new HttpClient(new StubHttpMessageHandler(json));
+        var parser = new MlbRedsScheduleClient(client, NullLogger<MlbRedsScheduleClient>.Instance);
+
+        var games = await parser.GetGamesAsync(new DateTimeOffset(2027, 4, 1, 12, 0, 0, TimeSpan.Zero), CancellationToken.None);
+
+        Assert.IsTrue(games.Single().IsTimeTbd);
+    }
+
+    [TestMethod]
+    public void TbdGameShowsDateAndTimeTbdInsteadOfMidnight()
+    {
+        var tbd = new HomeGame { Start = new DateTimeOffset(2027, 1, 10, 5, 0, 0, TimeSpan.Zero), IsTimeTbd = true };
+        var set = new HomeGame { Start = new DateTimeOffset(2027, 1, 1, 1, 15, 0, TimeSpan.Zero) };
+
+        Assert.AreEqual("Sun, Jan 10 · Time TBD", ScheduleTime.FormatGameStart(tbd));
+        Assert.AreEqual("Thu, Dec 31 · 8:15 PM ET", ScheduleTime.FormatGameStart(set));
     }
 }

@@ -13,4 +13,5 @@ public sealed class ScheduleSnapshot
     public bool IsActive { get; set; } = true;
     public DateTimeOffset LastUpdated { get; set; }
     public bool IsCanceled { get; set; }
+    public bool IsTimeTbd { get; set; }
 }

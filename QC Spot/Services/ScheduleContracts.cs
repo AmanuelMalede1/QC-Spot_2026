@@ -17,7 +17,9 @@ public sealed record ExternalGame(
     DateTimeOffset Start,
     string Stadium,
     bool IsHome,
-    bool IsCanceled = false);
+    bool IsCanceled = false,
+    // True when the provider has the date but not the kickoff time yet; Start then holds a placeholder time.
+    bool IsTimeTbd = false);
 
 public interface IScheduleProviderClient
 {

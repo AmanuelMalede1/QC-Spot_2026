@@ -47,7 +47,9 @@ public sealed class MlbRedsScheduleClient(HttpClient httpClient, ILogger<MlbReds
                     {
                         continue;
                     }
-                    games.Add(new ExternalGame(Provider, id, Team.Reds, away, start, venue, true, IsCanceledOrPostponed(game)));
+                    var timeTbd = game.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.Object &&
+                        status.TryGetProperty("startTimeTBD", out var tbd) && tbd.ValueKind == JsonValueKind.True;
+                    games.Add(new ExternalGame(Provider, id, Team.Reds, away, start, venue, true, IsCanceledOrPostponed(game), timeTbd));
                 }
                 catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException or JsonException)
                 {
@@ -117,7 +119,9 @@ public sealed class EspnScheduleClient(HttpClient httpClient, string provider, T
                 var opponentName = opponent.Value.GetProperty("team").GetProperty("displayName").GetString();
                 if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(venue) || string.IsNullOrWhiteSpace(opponentName)) continue;
                 var canceled = IsCanceledOrPostponed(competition) || IsCanceledOrPostponed(item);
-                games.Add(new ExternalGame(Provider, id, team, opponentName, start, venue, true, canceled));
+                // ESPN sends "timeValid": false (and a 05:00 UTC placeholder, midnight ET) until kickoff is announced.
+                var timeTbd = competition.TryGetProperty("timeValid", out var timeValid) && timeValid.ValueKind == JsonValueKind.False;
+                games.Add(new ExternalGame(Provider, id, team, opponentName, start, venue, true, canceled, timeTbd));
             }
             catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException or JsonException)
             {
@@ -177,6 +181,11 @@ public static class ScheduleTime
     // FR-023: "Sat, Apr 4 · 7:10 PM ET" in Eastern Time (daylight saving applied), culture-independent.
     public static string FormatEastern(DateTimeOffset value) =>
         ToEastern(value).ToString("ddd, MMM d · h:mm tt", CultureInfo.InvariantCulture) + " ET";
+
+    // A game whose kickoff isn't announced shows its date with "Time TBD" instead of a placeholder time.
+    public static string FormatGameStart(HomeGame game) => game.IsTimeTbd
+        ? ToEastern(game.Start).ToString("ddd, MMM d", CultureInfo.InvariantCulture) + " · Time TBD"
+        : FormatEastern(game.Start);
 
     public static string FormatEasternDate(DateTimeOffset value) =>
         ToEastern(value).ToString("MMM d", CultureInfo.InvariantCulture) + " ET";

@@ -38,7 +38,7 @@
                 <article class="card h-100 shadow-sm">
                     <div class="card-body">
                         <h3 class="h5">@game.DisplayTeam vs. @game.Opponent</h3>
-                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@game.Start.ToString("o")">@ScheduleTime.FormatEastern(game.Start)</time></p>
+                        <p class="mb-1"><span class="badge text-bg-secondary me-1">Home</span><time datetime="@(game.IsTimeTbd ? ScheduleTime.ToEastern(game.Start).ToString("yyyy-MM-dd") : game.Start.ToString("o"))">@ScheduleTime.FormatGameStart(game)</time></p>
                         <p class="text-secondary mb-0">@game.Stadium · @Model.OpenCount(game.Id) open spots</p>
                         <p class="small mb-0 weather">
                             <span class="visually-hidden">Game-time weather:</span>

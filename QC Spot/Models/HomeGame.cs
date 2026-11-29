@@ -19,6 +19,8 @@ public sealed class HomeGame
     public string SourceGameId { get; set; } = string.Empty;
     public DateTimeOffset LastUpdated { get; set; } = DateTimeOffset.UtcNow;
     public bool IsStale { get; set; }
+    // The date is set but the kickoff time isn't announced yet, so Start's time of day is a placeholder.
+    public bool IsTimeTbd { get; set; }
     public bool IsCompleted => Start <= DateTimeOffset.Now;
     public string DisplayTeam => Team.DisplayName();
 }

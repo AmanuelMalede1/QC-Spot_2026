@@ -32,7 +32,7 @@ public sealed class ScheduleTimeFormatTests
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
         var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
 
-        StringAssert.Contains(page, "ScheduleTime.FormatEastern(game.Start)");
+        StringAssert.Contains(page, "ScheduleTime.FormatGameStart(game)");
         StringAssert.Contains(page, ">Home</span>");
         StringAssert.Contains(page, "<article");
         Assert.IsFalse(page.Contains("zzz"), "Game times must not include a UTC offset.");
