@@ -37,4 +37,16 @@ public sealed class ScheduleTimeFormatTests
         StringAssert.Contains(page, "<article");
         Assert.IsFalse(page.Contains("zzz"), "Game times must not include a UTC offset.");
     }
+
+    [TestMethod]
+    public void ListingGameDropdownUsesEasternDate()
+    {
+        // The Azure server runs in UTC, so ToLocalTime() showed the Dec 31, 8:15 PM ET game as "Jan 1".
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
+        var page = File.ReadAllText(Path.Combine(root, "Pages", "Index.cshtml"));
+
+        StringAssert.Contains(page, "@game.DisplayTeam — @ScheduleTime.FormatEasternDate(game.Start)");
+        Assert.IsFalse(page.Contains("ToLocalTime()"), "Dates must be shown in Eastern Time, not the server's time zone.");
+        Assert.AreEqual("Dec 31 ET", ScheduleTime.FormatEasternDate(new DateTimeOffset(2027, 1, 1, 1, 15, 0, TimeSpan.Zero)));
+    }
 }
