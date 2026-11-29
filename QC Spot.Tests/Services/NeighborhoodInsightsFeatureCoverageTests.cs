@@ -221,13 +221,16 @@ public sealed class NeighborhoodInsightsContractCoverageTests
     }
 
     [TestMethod]
-    public void T020_ParkingPageExposesLocalJsonProjectionAndNoProviderEndpoint()
+    public void T020_LocalJsonProjectionIsLinkedForDevelopersAndProviderEndpointIsNeverShown()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../QC Spot"));
         var page = File.ReadAllText(Path.Combine(root, "Pages", "Parking.cshtml"));
+        var layout = File.ReadAllText(Path.Combine(root, "Pages", "Shared", "_Layout.cshtml"));
         var program = File.ReadAllText(Path.Combine(root, "Program.cs"));
 
-        StringAssert.Contains(page, "/neighborhood-insights.json");
+        // Feature 007: the JSON feed is developer-facing, so it is linked from the footer, not the fan-facing table.
+        StringAssert.Contains(layout, "href=\"/neighborhood-insights.json\"");
+        Assert.IsFalse(page.Contains(">JSON</a>", StringComparison.Ordinal));
         StringAssert.Contains(program, "app.MapGet(\"/neighborhood-insights.json\"");
         Assert.IsFalse(page.Contains("metro-biz-advisor", StringComparison.OrdinalIgnoreCase));
     }

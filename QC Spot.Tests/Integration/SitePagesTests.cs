@@ -39,7 +39,9 @@ public sealed class SitePagesTests
         StringAssert.Contains(layout, "SiteNavigation.Links");
         StringAssert.Contains(layout, "aria-current=");
         StringAssert.Contains(layout, "<partial name=\"_StatusMessage\" />");
-        StringAssert.Contains(layout, "href=\"/OpenSpots\"");
+        // The open-spots page is routed at /open-spots.json, so the link is generated from the page, never typed.
+        StringAssert.Contains(layout, "asp-page=\"/OpenSpots\"");
+        Assert.IsFalse(layout.Contains("href=\"/OpenSpots\"", StringComparison.Ordinal));
         StringAssert.Contains(layout, "href=\"/neighborhood-insights.json\"");
         StringAssert.Contains(layout, "asp-page=\"/Privacy\"");
     }
