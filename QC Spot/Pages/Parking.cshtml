@@ -27,11 +27,11 @@
 {
     <div class="alert alert-info" role="status">
         <p class="mb-1">Save your reservation confirmation ID: <code>@Model.ConfirmedReservation.Id</code></p>
-        <p class="mb-0">Plans changed? <a asp-page="/Cancel">Cancel this reservation</a>. After the game, <a asp-page="/Rate">rate your spot</a>.</p>
+        <p class="mb-0">Plans changed? <a asp-page="/Cancel" asp-route-id="@Model.ConfirmedReservation.Id">Cancel this reservation</a>. After the game, <a asp-page="/Rate" asp-route-id="@Model.ConfirmedReservation.Id">rate your spot</a>.</p>
     </div>
 }
 
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
 
 <section class="mb-5" aria-labelledby="spots-heading">
     <h2 id="spots-heading" class="h3 section-heading mb-3">Available parking</h2>
@@ -94,10 +94,11 @@
                                 <input type="hidden" asp-for="Reservation.ListingId" id="Reservation_ListingId_@spot.Id" value="@spot.Id" />
                                 <input type="hidden" name="sort" value="@Model.Sort" />
                                 <input type="hidden" name="team" value="@Model.TeamQuery" />
+                                @* After a failed reserve, only the card that was submitted shows the typed values; the others stay blank. *@
                                 <div class="row g-2">
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_FanName_@spot.Id">Your name</label><input class="form-control" asp-for="Reservation.FanName" id="Reservation_FanName_@spot.Id" placeholder="Your name" autocomplete="name" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_Email_@spot.Id">Email</label><input class="form-control" asp-for="Reservation.Email" id="Reservation_Email_@spot.Id" placeholder="Email" type="email" autocomplete="email" /></div>
-                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_LicensePlate_@spot.Id">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" id="Reservation_LicensePlate_@spot.Id" placeholder="License plate" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_FanName_@spot.Id">Your name</label><input class="form-control" asp-for="Reservation.FanName" id="Reservation_FanName_@spot.Id" value="@(spot.Id == Model.Reservation.ListingId ? Model.Reservation.FanName : string.Empty)" placeholder="Your name" autocomplete="name" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_Email_@spot.Id">Email</label><input class="form-control" asp-for="Reservation.Email" id="Reservation_Email_@spot.Id" value="@(spot.Id == Model.Reservation.ListingId ? Model.Reservation.Email : string.Empty)" placeholder="Email" type="email" autocomplete="email" /></div>
+                                    <div class="col-12 col-md-4"><label class="visually-hidden" for="Reservation_LicensePlate_@spot.Id">License plate</label><input class="form-control" asp-for="Reservation.LicensePlate" id="Reservation_LicensePlate_@spot.Id" value="@(spot.Id == Model.Reservation.ListingId ? Model.Reservation.LicensePlate : string.Empty)" placeholder="License plate" /></div>
                                 </div>
                                 <p class="small text-secondary mt-2 mb-2">Price before confirmation: <strong>$@spot.PricePerSpot.ToString("0.00")</strong></p>
                                 <button class="btn btn-primary" type="submit">Reserve one spot</button>
